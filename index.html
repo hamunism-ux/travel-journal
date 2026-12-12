@@ -133,7 +133,7 @@ main { padding: 0 0 calc(var(--nav-h) + 76px); max-width: 1080px; margin: 0 auto
 .state.done { color: var(--muted); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
 .fly .yr { display: block; font-family: var(--num); font-size: 16px; font-weight: 600; letter-spacing: .05em; color: var(--ink); opacity: .7; line-height: 1.1; margin-bottom: 1px; }
 .trip-card.done .cover { background: #7C8B99; }
-.trip-card.done .cover img { filter: grayscale(.7); }
+.trip-card.done .cover img { filter: saturate(.7) brightness(1.04); }
 .trip-card.done .fly-c b { color: var(--muted); }
 .fly-c { display: grid; grid-template-columns: 3.3em 34px auto; align-items: center; column-gap: 10px; margin: 8px 0 9px; }
 .fly-c b { font-family: var(--num); font-size: 25px; font-weight: 700; line-height: 1; white-space: nowrap; }
@@ -572,7 +572,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-10-28 #36';
+const APP_VERSION = '2026-12-12 #37';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -1646,7 +1646,7 @@ async function makePoster(b, opts) {
 
   // ---- 封面 ----
   let cover = null;
-  if (!opts.noPhoto) try { await tripCover(t); if (t.cover && t.cover.file_id) { const u = await inlineImage(t.cover.file_id); if (u && u.startsWith('data:')) cover = await loadImg(u); } } catch (e) {}
+  if (!opts.noPhoto) try { const tc = await tripCover(t); if (tc && tc.file_id) { const u = await inlineImage(tc.file_id); if (u && u.startsWith('data:')) cover = await loadImg(u); } } catch (e) {}
   if (cover) pCover(g, cover, focusOf(t), 0, 0, W, PH);
   else { const gr = g.createLinearGradient(0, 0, W, PH); gr.addColorStop(0, '#0E7C66'); gr.addColorStop(1, '#14324A'); g.fillStyle = gr; g.fillRect(0, 0, W, PH); }
   let gr = g.createLinearGradient(0, PH * 0.3, 0, PH); gr.addColorStop(0, 'rgba(8,18,28,0)'); gr.addColorStop(1, 'rgba(8,18,28,.85)'); g.fillStyle = gr; g.fillRect(0, 0, W, PH);
@@ -1874,9 +1874,70 @@ function openPhoto(id) {
 }
 
 /* ---------- 封面照片 ---------- */
-// 主體不在正中央的封面，裁切時的對焦位置（水平 %）
-const COVER_FOCUS = { '🇮🇹': 40, '🎰': 38 };
-const focusOf = t => (t && !(t.cover && t.cover.custom) && COVER_FOCUS[t.emoji]) || 50;
+// 主體不在正中央的封面，裁切時的對焦位置（水平 %），依封面 id
+const COVER_FOCUS = { italy: 40, lasvegas: 38 };
+/* ---------- 首頁封面不重複 ----------
+ * 每個目的地可以有好幾張（cover_<id>.jpg、cover_<id>_2.jpg…）。首頁上每趟旅行各挑一張，彼此不重複：
+ * 主要目的地的各張 → 其他目的地 → 相近主題（例如台灣 → 夜市美食）；真的用完了才重複。
+ * 依首頁順序（最上面的先挑），同樣的旅行和照片在每台裝置上結果都一樣。 */
+const COVER_RELATED = {
+  taiwan: ['food'], hongkong: ['food'], macau: ['food'], singapore: ['food'], china: ['heritage'],
+  japan: ['fuji', 'tokyo', 'shrine', 'castle'], tokyo: ['japan', 'fuji'], fuji: ['japan', 'shrine'], shrine: ['japan', 'castle'], castle: ['japan', 'shrine'],
+  usa: ['nationalpark', 'roadtrip', 'newyork', 'sanfrancisco'], newyork: ['usa'], sanfrancisco: ['usa', 'roadtrip'], lasvegas: ['usa', 'roadtrip'], chicago: ['usa', 'newyork'],
+  canada: ['nationalpark', 'snowmountain'], mexico: ['heritage', 'beach'],
+  italy: ['europe', 'heritage'], france: ['europe'], uk: ['europe'], spain: ['europe', 'heritage'], germany: ['europe'], europe: ['heritage'],
+  switzerland: ['snowmountain', 'ski'], iceland: ['snowmountain'], turkey: ['heritage'],
+  australia: ['beach', 'roadtrip'], newzealand: ['snowmountain', 'roadtrip'],
+  thailand: ['beach', 'island'], vietnam: ['island', 'beach'], philippines: ['island', 'beach'], indonesia: ['island', 'beach'], malaysia: ['beach'],
+  island: ['beach'], beach: ['island'], snowmountain: ['ski'], ski: ['snowmountain'], travel: ['place'], place: ['travel'],
+};
+S.coverCat = (() => { try { return JSON.parse(store.get('coverCat') || 'null'); } catch (e) { return null; } })();
+S.autoCover = (() => { try { return JSON.parse(store.get('autoCover') || '{}'); } catch (e) { return {}; } })();
+let coverCatTask = null;
+/** 封面目錄（每個目的地有哪些照片）；裝置上有就先用，每次開 App 在背景更新一次 */
+function loadCoverCat() {
+  if (!coverCatTask) coverCatTask = api('apiCoverCatalog').then(c => {
+    if (c && c.files) { S.coverCat = c; store.set('coverCat', JSON.stringify(c)); }
+    return S.coverCat;
+  }).catch(() => S.coverCat);
+  return S.coverCat ? Promise.resolve(S.coverCat) : coverCatTask;
+}
+function coverIdOfFile(fid) {
+  const f = S.coverCat && S.coverCat.files; if (!f || !fid) return '';
+  for (const id in f) if (f[id].includes(fid)) return id;
+  return '';
+}
+function focusOf(t) {
+  if (!t || (t.cover && t.cover.custom)) return 50;
+  const fid = S.autoCover[t.id] || (t.cover && t.cover.file_id);
+  return COVER_FOCUS[coverIdOfFile(fid)] || COVER_FOCUS[(S.coverCat && S.coverCat.ids[t.emoji]) || ''] || 50;
+}
+/** 這趟旅行可用的封面（依優先順序） */
+function coverCandidates(t, cat) {
+  const ids = [], out = [];
+  const add = id => { if (id && !ids.includes(id)) ids.push(id); };
+  const emos = [t.emoji].concat(extraEmojis(t)).filter(Boolean);
+  emos.forEach(e => add(cat.ids[e]));
+  emos.forEach(e => (COVER_RELATED[cat.ids[e]] || []).forEach(add));
+  // 主要目的地的全部變化版優先，再來其他目的地的，最後才是相近主題
+  ids.forEach((id, k) => (cat.files[id] || []).forEach((f, n) => out.push({ f, rank: (k === 0 ? 0 : k < emos.length ? 1 : 2) * 100 + n })));
+  return out.sort((a, b) => a.rank - b.rank).map(x => x.f).filter((f, i, a) => a.indexOf(f) === i);
+}
+function hashStr(x) { let h = 0; for (let i = 0; i < x.length; i++) h = (h * 31 + x.charCodeAt(i)) | 0; return Math.abs(h); }
+/** 幫首頁上的每趟旅行分配不重複的封面（自己上傳的照片不動） */
+function assignCovers(trips, cat) {
+  if (!cat || !cat.files) return;
+  const next = {}, used = new Set();
+  trips.forEach(t => { if (t.cover && t.cover.custom && t.cover.file_id) used.add(t.cover.file_id); });
+  trips.filter(t => !(t.cover && t.cover.custom)).forEach(t => {
+    const c = coverCandidates(t, cat); if (!c.length) return;
+    const free = c.find(f => !used.has(f));
+    next[t.id] = free || c[hashStr(t.id) % c.length];
+    used.add(next[t.id]);
+  });
+  S.autoCover = next;
+  store.set('autoCover', JSON.stringify(next));
+}
 S.coverUrl = {};
 async function coverDataUrl(fileId) {
   if (S.coverUrl[fileId]) return S.coverUrl[fileId];
@@ -1893,15 +1954,24 @@ async function coverUrl(fileId) {
   return coverDataUrl(fileId);
 }
 async function tripCover(t) {
+  const custom = t.cover && t.cover.custom, auto = S.autoCover[t.id];
+  // 換了目的地之後，舊的分配就不算數
+  if (!custom && auto && !(S.coverCat && !coverCandidates(t, S.coverCat).includes(auto))) return { url: await coverUrl(S.autoCover[t.id]), file_id: S.autoCover[t.id], credit: 'AI 生成' };
   if (!(t.cover && t.cover.file_id)) {
     if (!t.emoji) return null;
     const r = await api('apiCover', t.emoji, true);
     if (r.none) return null;
     t.cover = { file_id: r.file_id, credit: r.credit, credit_url: r.credit_url };
   }
-  return { url: await coverUrl(t.cover.file_id), credit: t.cover.credit, credit_url: t.cover.credit_url, custom: t.cover.custom };
+  return { url: await coverUrl(t.cover.file_id), file_id: t.cover.file_id, credit: t.cover.credit, credit_url: t.cover.credit_url, custom: t.cover.custom };
 }
-function loadHomeCovers() {
+async function loadHomeCovers() {
+  try { assignCovers(S.trips, await loadCoverCat()); } catch (e) {}
+  // 背景拿到較新的目錄（例如剛加了變化版）時，再分配一次
+  if (coverCatTask) coverCatTask.then(c => { if (!S.b && c) { const before = JSON.stringify(S.autoCover); assignCovers(S.trips, c); if (JSON.stringify(S.autoCover) !== before) paintHomeCovers(); } });
+  paintHomeCovers();
+}
+function paintHomeCovers() {
   S.trips.forEach(async t => {
     try {
       const c = await tripCover(t); if (!c) return;
@@ -1928,6 +1998,7 @@ async function showCoverPreview(box, emoji, trip) {
   try {
     let c;
     if (trip && trip.cover && trip.cover.custom) c = { url: await coverUrl(trip.cover.file_id), custom: true };
+    else if (trip && emoji === trip.emoji && S.autoCover[trip.id]) c = { url: await coverUrl(S.autoCover[trip.id]), credit: 'AI 生成' };
     else {
       const r = await api('apiCover', emoji, true);
       if (r.failed) { prev.innerHTML = `<span style="padding:12px;text-align:center">找不到預設封面，可以先上傳自己的。<br><small>${esc(r.reason || '')}</small></span>`; return; }

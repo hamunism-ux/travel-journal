@@ -1,5 +1,5 @@
 /* Travel Journal service worker — App 外殼存在手機裡；資料走 Apps Script，不經過這裡 */
-const CACHE = 'tj-c9060d1e';
+const CACHE = 'tj-9987f87f';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
