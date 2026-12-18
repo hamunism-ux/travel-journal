@@ -9,12 +9,14 @@
 
 | 改了什麼 | 你要做的事 |
 |---|---|
-| `apps-script/Index.html`（介面） | 在 GitHub 把 pull request 按 **Merge** 就好。網頁版約 10 分鐘內更新；手機版自動重新發布，打開 App 會提示更新。首頁最下方的版本號會變成新的 |
+| `apps-script/Index.html`（介面） | ① 上傳到雲端硬碟「[Active] Travel Journal」資料夾（跟以前一樣，網頁版立刻生效）② 同一個檔案上傳到 GitHub 的 `apps-script` 資料夾（Add file → Upload files → Commit changes），手機版約 1～2 分鐘後自動更新。AI 用 Codex 開了 pull request 的話，只要按 **Merge** 就兩邊都更新。首頁最下方的版本號會變成新的 |
 | `apps-script/Code.gs`（後端） | 試算表 → 擴充功能 → Apps Script → 打開 `Code.gs` → 全選貼上 → 存檔 → 部署 → 管理部署作業 → **兩個部署作業都**「✏️ 編輯 → 版本：新版本 → 部署」 |
 | `apps-script/appsscript.json`（權限） | 編輯器「專案設定」勾選「在編輯器中顯示 appsscript.json」→ 貼上存檔 → 執行任一選單功能重新授權 |
 | 新封面照片 `cover_<id>_N.jpg` | 丟進雲端硬碟資料夾裡的 `covers` → 編輯器選 `checkCovers` 執行 |
 
-萬一更新後網頁版打不開：在網頁版網址後面加 `?src=drive` 或 `?src=project`，改用備份的介面。
+萬一更新後網頁版打不開：在網頁版網址後面加 `?src=drive`、`?src=github` 或 `?src=project`，改用指定來源的介面。
+
+所有資料（試算表、票券、照片、封面）都在你的 Google 雲端硬碟，GitHub 只放程式。
 
 ## 試算表選單「🧳 Travel Journal」
 

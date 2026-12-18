@@ -49,11 +49,11 @@ const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
  * ========================================================= */
 
 /**
- * 網頁 App 進入點。介面（Index.html）依序從這裡讀：
- *   1. GitHub repo 的 apps-script/Index.html（main 分支；合併修改後約 10 分鐘內生效，不用貼程式碼、不用重新部署）
- *   2. 雲端硬碟裡（試算表所在資料夾）最新的 Index*.html
- *   3. Apps Script 專案裡的 Index 檔
- * 網址加 ?src=drive 或 ?src=project 可強制用 2 或 3；指令碼屬性 INDEX_SOURCE=drive 可整個停用 GitHub 來源。
+ * 網頁 App 進入點。介面（Index.html）有兩個來源，用版本號（APP_VERSION 的 #N）較新的那一份：
+ *   · GitHub repo 的 apps-script/Index.html（main 分支，快取 10 分鐘）
+ *   · 雲端硬碟裡（試算表所在資料夾）最新的 Index*.html ← 照舊上傳新檔就會生效
+ * 兩個都讀不到才用 Apps Script 專案裡的 Index 檔。
+ * 網址加 ?src=drive / ?src=github / ?src=project 可強制用某一個；指令碼屬性 INDEX_SOURCE=drive 可停用 GitHub 來源。
  */
 function doGet(e) {
   const p = (e && e.parameter) || {};
@@ -63,13 +63,21 @@ function doGet(e) {
       ' 的同步網址，請用手機版 App 開啟。<br><small style="color:#888">如果你是本人卻看到這行字：請確認瀏覽器登入的是建立試算表的 Google 帳號。</small></p>').setTitle(APP_NAME);
   }
   let html = null;
-  const pref = p.src || PropertiesService.getScriptProperties().getProperty('INDEX_SOURCE') || 'github';
-  if (pref === 'github') { try { html = indexFromGitHub_(); } catch (err) {} }
-  if (!html && pref !== 'project') { try { html = indexFromDrive_(); } catch (err) {} }
+  const pref = p.src || PropertiesService.getScriptProperties().getProperty('INDEX_SOURCE') || 'auto';
+  let gh = null, dr = null;
+  if (pref === 'auto' || pref === 'github') { try { gh = indexFromGitHub_(); } catch (err) {} }
+  if (pref === 'auto' || pref === 'drive') { try { dr = indexFromDrive_(); } catch (err) {} }
+  html = gh && dr ? (versionKey_(dr) > versionKey_(gh) ? dr : gh) : (gh || dr);
   const out = html ? HtmlService.createHtmlOutput(html) : HtmlService.createHtmlOutputFromFile('Index');
   return out.setTitle(APP_NAME)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
+}
+
+/** 從 Index.html 取出 APP_VERSION（'YYYY-MM-DD #N'），換成可比較大小的數字：#N 為主，日期為輔 */
+function versionKey_(html) {
+  const m = /APP_VERSION\s*=\s*'(\d{4})-(\d{2})-(\d{2})\s*#(\d+)'/.exec(html || '');
+  return m ? Number(m[4]) * 1e8 + Number(m[1] + m[2] + m[3]) : 0;
 }
 
 const INDEX_URL_DEFAULT = 'https://raw.githubusercontent.com/hamunism-ux/travel-journal/main/apps-script/Index.html';

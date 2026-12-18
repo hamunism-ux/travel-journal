@@ -24,6 +24,8 @@ HANDOFF.md 第 7 節是已定案的決策，不用重新討論，也不要重提
 
 把使用者原本手工維護的 Word 旅行檔，變成住在自己 Google 帳號裡的旅行 App：出發前規劃行程、旅途中查票券和記帳、結束後成為旅行紀錄。手機（iPhone）和電腦都能用，只給使用者本人用。
 
+**資料全部在使用者自己的 Google 雲端硬碟**：行程、花費、清單在 Google 試算表；票券、相簿照片、海報、封面在試算表所在的資料夾「[Active] Travel Journal」。GitHub 只放程式，不放任何資料。從 Claude 遷移到 ChatGPT 沒有搬動任何資料，App 網址、試算表、雲端硬碟資料夾、手機主畫面上的 App 都照舊。
+
 ## 2. 使用者背景與偏好
 
 - **身分與環境**：個人使用者，家在台北和上海兩地（時區 Asia/Shanghai）。主要用 iPhone（Safari、加到主畫面），也用電腦 Chrome。iPhone 地區設定可能是中國大陸，所以 🇹🇼 emoji 會被系統隱藏（見第 8 節）。
@@ -71,7 +73,7 @@ HANDOFF.md 第 7 節是已定案的決策，不用重新討論，也不要重提
 ```
 
 - **前端只有一個檔**：`apps-script/Index.html`（約 250 KB，原生 JS＋CSS，沒有框架）。同一份檔案有三種用法：
-  - Apps Script 網頁版：doGet 依序從 GitHub（`raw.githubusercontent.com/.../main/apps-script/Index.html`，快取 10 分鐘）→ 雲端硬碟最新的 `Index*.html` → Apps Script 專案裡的 `Index` 讀取，第一個完整的就用。
+  - Apps Script 網頁版：doGet 同時看 GitHub（`raw.githubusercontent.com/.../main/apps-script/Index.html`，快取 10 分鐘）和雲端硬碟資料夾裡最新的 `Index*.html`，**用 `APP_VERSION` 的 #N 較大的那份**（同版本用 GitHub；內容不完整的會被跳過）；兩邊都沒有才用 Apps Script 專案裡的 `Index`。所以 **`APP_VERSION` 每次都必須往上加**，否則新版不會被選中。
   - 手機版：經 build 腳本加上 PWA 標籤。
   - 本機測試：tools/make_harness.py。
   - 程式用 `HAS_GAS` 判斷目前是哪一種。
@@ -100,7 +102,7 @@ GitHub repo `hamunism-ux/travel-journal`（公開）的結構，與交接 zip �
 | `AGENTS.md` | AGENTS.md | 給 Codex／ChatGPT 的工作守則（Codex 會自動讀取） |
 | `README.md` | README.md | 安裝、更新、日常使用說明（給使用者） |
 | `apps-script/Code.gs` | Code.gs | 後端。貼進試算表的 Apps Script 專案 `Code.gs`，改了要更新兩個部署作業（**GitHub 改了不會自動生效**） |
-| `apps-script/Index.html` | Index.html | 前端。合併到 main 後：網頁版約 10 分鐘內從 GitHub 讀到新版；手機版由 Actions 自動重新發布。Apps Script 專案裡的 `Index` HTML 檔、雲端硬碟裡的 `Index*.html` 只是備援 |
+| `apps-script/Index.html` | Index.html | 前端。網頁版：使用者上傳到雲端硬碟資料夾、或合併到 GitHub main，版本號大的生效。手機版：GitHub main 上的這個檔有變動時，Actions 自動重新發布 |
 | `apps-script/appsscript.json` | appsscript.json | Apps Script 資訊清單（權限、網頁應用程式設定）。編輯器要先在「專案設定」勾選「顯示 appsscript.json」 |
 | `.github/workflows/pages.yml` | pages.yml | 自動部署手機版：main 的 Index.html、pages/、build 腳本有變動就 build＋發布 |
 | `pages/sw.js`、`pages/manifest.webmanifest`、`pages/icon-*.png` | sw.js、manifest.webmanifest | 手機版的 service worker 樣板、PWA 設定、圖示（圖示不在上傳資料夾） |
@@ -125,19 +127,27 @@ GitHub repo `hamunism-ux/travel-journal`（公開）的結構，與交接 zip �
 3. 部署 1：部署 → 新增部署作業 → 網頁應用程式，執行身分「我」、存取權「**只有我自己**」→ 這是網頁版網址。
 4. 部署 2：再新增一個部署作業，執行身分「我」、存取權「**所有人**」→ 這是手機版同步網址。
 5. 選單「📱 設定手機版」貼上部署 2 的網址 → 會產生密鑰、連線碼、QR code。
-6. 介面會自動從 GitHub 讀。想多一份備援，可以把 `Index.html` 上傳到試算表所在的雲端硬碟資料夾；雲端硬碟設定裡的「將上傳的檔案轉換為 Google 文件格式」要關掉，否則 .html 會被轉成文件。
+6. `Index.html` 上傳到試算表所在的雲端硬碟資料夾（介面也會從 GitHub 讀，兩邊取較新的版本）。雲端硬碟設定裡的「將上傳的檔案轉換為 Google 文件格式」要關掉，否則 .html 會被轉成文件。
 7. 封面：把 `covers/images/` 裡的檔案放進該資料夾下的 `covers` 子資料夾，在編輯器執行 `checkCovers` 檢查。
 8. 海報 AI 文案：選單「設定 OpenAI API 金鑰」貼上 `sk-...`。
 9. 手機版：在 repo 的 Settings → Pages，Source 選「**GitHub Actions**」。用手機掃 QR code，在 Safari 打開後按「分享 → 加入主畫面」。電腦 Chrome 從網址列的「安裝」圖示安裝成 App。
 
-### 之後每次更新
-- **只改介面（Index.html）**：
-  1. 改 `apps-script/Index.html`，用 Codex 開 pull request，使用者在 GitHub 按 Merge。
-  2. 合併到 main 後：網頁版約 10 分鐘內讀到新版；Actions 自動重新發布手機版，打開 App 時會跳出「有新版本」提示，按一下就更新。使用者什麼檔案都不用傳。
-  3. 版本號 `APP_VERSION`（Index.html 裡，格式 `'YYYY-MM-DD #N'`）每次加 1，顯示在首頁最下方，方便使用者確認更新成功。
-  4. 萬一合併的版本壞掉：網頁版網址加 `?src=drive` 或 `?src=project` 改用備援；再開一個 pull request 改回來。
-- **改了 Code.gs**：使用者要把整份貼進編輯器、存檔，並把**兩個部署作業都**「管理部署作業 → ✏️ 編輯 → 版本：新版本 → 部署」。網址不會變。
-- **改了 appsscript.json 的權限**：使用者要在編輯器執行任一函式，或打開選單，重新授權一次。
+### 之後每次更新（使用者希望習慣盡量不變）
+
+使用者在 Claude 時期的習慣是：**AI 給檔案 → 他把 Index.html 上傳到雲端硬碟、把 Code.gs 貼進編輯器並重新部署**。這個流程完全保留，只多一個「手機版」的步驟：
+
+| 改了什麼 | 使用者要做的事 | 備註 |
+|---|---|---|
+| `Index.html`（介面） | ① 上傳到雲端硬碟「[Active] Travel Journal」資料夾（**跟以前一樣**；重複上傳變成 `Index (1).html` 也可以）→ 網頁版立刻生效。② 同一個檔案上傳到 GitHub：repo → 進入 `apps-script` 資料夾 → Add file → Upload files → 拖進去 → Commit changes → 手機版約 1～2 分鐘後自動更新 | 若 AI 是用 Codex 直接開 pull request，使用者只要按 **Merge**，①② 都不用做（網頁版約 10 分鐘內從 GitHub 讀到） |
+| `Code.gs`（後端） | 貼進編輯器、存檔，**兩個部署作業都**「管理部署作業 → ✏️ 編輯 → 版本：新版本 → 部署」（**跟以前一樣**） | GitHub 上的 Code.gs 只是存檔備查，不會自動生效；改完也請同步更新 repo 裡的檔案 |
+| `appsscript.json`（權限） | 編輯器貼上存檔，執行任一函式重新授權 | 很少需要 |
+
+給接手 AI 的交付規則：
+1. 每次改 `Index.html` 都把 `APP_VERSION`（格式 `'YYYY-MM-DD #N'`）的 #N 加 1。介面來源靠它挑新版本，首頁最下方也會顯示，讓使用者確認更新成功。
+2. 交付時直接給檔案，並寫清楚「這個檔案放哪裡、要不要重新部署」，就像上表。
+3. 有 Codex 時優先開 pull request，並同時更新 repo 裡的 `apps-script/` 檔案，讓 GitHub 永遠是最新原始碼。
+4. 萬一新版介面壞掉：網頁版網址加 `?src=drive`、`?src=github` 或 `?src=project` 可指定來源；上傳一份版本號更大的修正版到雲端硬碟即可蓋過。
+
 - **環境變數／指令碼屬性**（Apps Script「專案設定 → 指令碼屬性」）：
   - `SYNC_URL`：部署 2 的 /exec 網址（由選單寫入）
   - `SYNC_TOKEN`：40 字元密鑰（自動產生；選單「重新產生手機版密鑰」可換掉）
@@ -145,7 +155,7 @@ GitHub repo `hamunism-ux/travel-journal`（公開）的結構，與交接 zip �
   - `OPENAI_API_KEY`：海報 AI 文案用（由選單寫入）
   - `OPENAI_MODEL`：選填，預設 `gpt-6-luna`
   - `INDEX_URL`：選填，介面來源網址，預設 GitHub main 分支的 `apps-script/Index.html`
-  - `INDEX_SOURCE`：選填，設成 `drive` 就不從 GitHub 讀（改用雲端硬碟／專案裡的版本）
+  - `INDEX_SOURCE`：選填，`drive`＝只用雲端硬碟的版本、`github`＝只用 GitHub 的版本；不設＝兩邊比版本號
   - 舊的 `ANTHROPIC_API_KEY`、`ANTHROPIC_MODEL` 已不使用（設定 OpenAI 金鑰時會自動刪掉前者）
 
 ## 6. 資料模型與關鍵細節
@@ -209,7 +219,7 @@ GitHub repo `hamunism-ux/travel-journal`（公開）的結構，與交接 zip �
 |---|---|---|
 | 資料庫用 Google 試算表、後端用 Apps Script | 免費、資料留在自己帳號、試算表可直接編輯 | — |
 | 手機版用 GitHub Pages＋本地優先同步 | Apps Script 網頁開啟慢；照使用者另一個專案 Personal-Ledger 的做法 | 只靠 Apps Script 網頁＋快取（不夠快，保留為網頁版） |
-| 介面從 GitHub 讀取（2026-12-18 起），雲端硬碟與專案裡的版本當備援 | 合併修改就生效，不用使用者搬檔案；在編輯器貼 250 KB 的檔案曾被弄壞 | 每次在編輯器貼 Index.html（**已不採用**）；手動上傳 Index.html 到雲端硬碟（**已不採用**，降為備援） |
+| 介面同時從雲端硬碟和 GitHub 讀，版本號大的生效（2026-12-18 起） | 使用者想維持「上傳 Index.html 到雲端硬碟」的習慣；用 Codex 合併時也能直接生效 | 每次在編輯器貼 Index.html（**已不採用**，250 KB 的檔案曾貼壞導致 App 卡在「載入中」）；只從 GitHub 讀（**已不採用**，會讓上傳到雲端硬碟失效） |
 | 原始程式放在公開 repo `travel-journal`，個人資料只留在使用者的 zip | 使用者想用現有的 repo；GitHub Pages 免費方案需要公開 repo | 另建私人 repo `travel-journal-dev`（**已不採用**） |
 | 行程項目不做「已完成／已訂」勾選 | 使用者：這是計畫，行程變了直接改，勾不勾沒意義 | 左側圓圈切換已訂（**已不採用**） |
 | 首頁不顯示金錢 | 使用者要求 | — |
@@ -299,7 +309,7 @@ GitHub repo `hamunism-ux/travel-journal`（公開）的結構，與交接 zip �
   - GitHub Pages 手機版＋本地優先同步（#35）。
   - 已結束旅行改矮卡片、多目的地（#36）。
 - **12/12**：首頁封面不重複、支援變化版封面、第二批封面工作說明（#37）。
-- **12/18**：遷移到 ChatGPT。AI 文案改用 OpenAI；原始程式、工具、封面、交接文件放進 `travel-journal` repo；手機版改由 GitHub Actions 自動部署；網頁版改從 GitHub 讀介面。
+- **12/18**：遷移到 ChatGPT。AI 文案改用 OpenAI；原始程式、工具、封面、交接文件放進 `travel-journal` repo；手機版改由 GitHub Actions 自動部署；網頁版同時從雲端硬碟和 GitHub 讀介面，版本號大的生效（保留使用者上傳到雲端硬碟的習慣）。
 
 ## 11. 建議下一步
 
