@@ -179,6 +179,10 @@ main { padding: 0 0 calc(var(--nav-h) + 76px); max-width: 1080px; margin: 0 auto
 .route .sep { width: 14px; border-top: 2px dotted var(--faint); }
 .pass-stub { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 10px 6px; background: var(--accent); color: var(--accent-ink); border-radius: 0 16px 16px 0; }
 .pass-stub.photo { background-size: cover; background-position: center; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.cover-box [hidden] { display: none !important; }
+.cover-ai { background: var(--surface-2); border-radius: 12px; padding: 12px; margin-top: 10px; }
+.cover-ai textarea { width: 100%; margin-top: 6px; font-size: 16px; }
+.cover-ai img { display: block; width: 100%; border-radius: 9px; margin: 8px 0; }
 .cover-box { margin-bottom: 14px; }
 .cover-prev { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--surface-2); display: grid; place-items: center; color: var(--muted); font-size: 13px; }
 .cover-prev .credit { position: absolute; right: 6px; bottom: 6px; max-width: 80%; font-size: 10.5px; color: #fff; background: rgba(0,0,0,.5); padding: 2px 7px; border-radius: 6px; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -563,7 +567,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-12 #37';
+const APP_VERSION = '2026-12-18 #38';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -1076,7 +1080,7 @@ const Net = {
   cfg: (() => { try { return JSON.parse(localStorage.getItem('tp.cfg') || 'null'); } catch (e) { return null; } })(),
   setCfg(c) { this.cfg = c; try { if (c) localStorage.setItem('tp.cfg', JSON.stringify(c)); else localStorage.removeItem('tp.cfg'); } catch (e) {} },
 };
-const LONG_CALLS = { apiUpload: 180000, apiUploadPhoto: 180000, apiPosterCopy: 120000, apiExportDoc: 240000, apiSavePoster: 120000, apiImages: 90000, apiMapPins: 90000 };
+const LONG_CALLS = { apiTripCoverPreview: 320000, apiUpload: 180000, apiUploadPhoto: 180000, apiPosterCopy: 120000, apiExportDoc: 240000, apiSavePoster: 120000, apiImages: 90000, apiMapPins: 90000 };
 function netError(msg) { const e = new Error(msg); e.net = true; return e; }
 function isNetErr(e) { return !!(e && (e.net || /NetworkError|Connection failure|HTTP 0|Failed to fetch|Load failed/i.test(String(e.message || e)))); }
 function gasRun(fn, args) {
@@ -1397,6 +1401,7 @@ async function boot() {
       drawPins(r.pins);
       if (S.pinsMissing) refreshPins();
     }
+    HOMES.splice(0, HOMES.length, ...(r.homes || []));
     S.trips = r.trips || []; Cache.set('trips', S.trips);
     if (r.bundle) {
       Cache.set('bundle:' + r.bundle.trip.id, r.bundle);
@@ -1978,9 +1983,110 @@ async function loadPassCover() {
     if (st) { st.classList.add('photo'); st.style.backgroundImage = `linear-gradient(rgba(6,40,33,.45), rgba(6,40,33,.7)), url("${c.url}")`; st.style.backgroundPosition = `${focusOf(S.b.trip)}% 50%`; }
   } catch (e) {}
 }
+function coverSummary(form, legs, bundle) {
+  const destinations = [fv(form, 'emoji'), ...extraValue(form).split(',')]
+    .map(e => EMOJI_OPTS.find(pair => pair[0] === e)).filter(Boolean).map(pair => pair[1]);
+  const month = fv(form, 'start_date').slice(5, 7);
+  const themes = bundle.items.filter(x => x.status !== 'skip' && ['育','樂','食'].includes(x.type)).map(x => x.title);
+  const parts = [fv(form, 'name'), ...destinations, ...legs.map(x => x.name),
+    month && Number(month) + '月', ...bundle.days.map(d => d.title).slice(0, 6), ...themes.slice(0, 12)];
+  return [...new Set(parts.filter(Boolean).map(x => String(x).trim().slice(0, 50)))].join('、').slice(0, 600);
+}
+
+function bindCoverAI(box, form, legs, id) {
+  const get = name => $('[data-cv=' + name + ']', box);
+  const panel = get('panel'), input = get('summary'), status = get('status');
+  const preview = get('preview'), apply = get('apply'), generate = get('generate');
+  const current = () => box.isConnected && S.b && S.b.trip.id === id;
+  let busy = false, data = '', sequence = 0;
+  function clear() {
+    data = '';
+    preview.removeAttribute('src');
+    preview.hidden = apply.hidden = true;
+    status.textContent = '';
+  }
+  function lock(value) {
+    busy = value;
+    [generate, apply, input, get('up'), get('reset')].forEach(el => el.disabled = value);
+  }
+  function dismiss() {
+    sequence++;
+    clear();
+    input.value = '';
+    panel.hidden = true;
+    get('ai').hidden = false;
+    lock(false);
+  }
+  get('ai').onclick = () => {
+    if (!current()) return;
+    input.value = coverSummary(form, legs, S.b);
+    panel.hidden = false;
+    get('ai').hidden = true;
+  };
+  input.oninput = clear;
+  get('cancel').onclick = dismiss;
+  generate.onclick = async () => {
+    if (busy || !current()) return;
+    clear();
+    if (!input.value.trim()) { status.textContent = '請填寫城市或景點。'; return; }
+    const ticket = ++sequence;
+    lock(true);
+    status.textContent = '正在搜尋當地特色並生成圖片，可能需要幾分鐘。請留在此頁。';
+    try {
+      const result = await call('apiTripCoverPreview', id, input.value.trim());
+      if (!current() || ticket !== sequence) return;
+      preview.src = 'data:image/jpeg;base64,' + result.data;
+      await preview.decode();
+      if (!current() || ticket !== sequence) return;
+      data = result.data;
+      preview.hidden = apply.hidden = false;
+      status.textContent = '預覽中，原封面尚未變更。使用後會立即儲存。';
+    } catch (_) {
+      if (current() && ticket === sequence) status.textContent = '無法顯示預覽，原封面未變更。';
+    } finally { if (ticket === sequence) lock(false); }
+  };
+  apply.onclick = async () => {
+    if (busy || !data || !current()) return;
+    lock(true);
+    const saveSettings = $('#sSave');
+    if (saveSettings) saveSettings.disabled = true;
+    get('cancel').disabled = true;
+    status.textContent = '正在儲存封面…';
+    try {
+      const nt = await call('apiSetTripCover', id, { name: 'ai.jpg', mime: 'image/jpeg', data });
+      S.trips = S.trips.map(x => x.id === id ? { ...x, cover: nt.cover } : x);
+      Cache.set('trips', S.trips);
+      if (S.b && S.b.trip.id === id) {
+        S.b.trip.cover = nt.cover;
+        S.b.trip.cover_file_id = nt.cover_file_id;
+        touchCache();
+        render();
+      }
+      if (current()) {
+        dismiss();
+        showCoverPreview(box, fv(form, 'emoji'), S.b.trip);
+        toast('已使用 AI 封面');
+      }
+    } catch (_) { status.textContent = '無法確認是否儲存成功，請先檢查封面。'; }
+    finally { if (saveSettings) saveSettings.disabled = false; get('cancel').disabled = false; lock(false); }
+  };
+  return dismiss;
+}
+
 function coverBoxHtml() {
   return `<div class="field cover-box"><span class="lbl">封面照片</span><div class="cover-prev"><span>載入照片中…</span></div>
-    <div class="cover-btns"><button type="button" class="btn sm" data-cv="up">${ic('upload')}換成自己的照片</button><button type="button" class="btn sm ghost hidden" data-cv="reset">恢復預設照片</button></div></div>`;
+    <div class="cover-btns"><button type="button" class="btn sm" data-cv="up">${ic('upload')}換成自己的照片</button><button type="button" class="btn sm ghost hidden" data-cv="reset">恢復預設照片</button><button type="button" class="btn sm" data-cv="ai">${ic('spark')}AI 生成封面</button></div>
+    <div data-cv="panel" class="cover-ai" hidden>
+      <label>旅行特色<textarea rows="3" maxlength="600" data-cv="summary" placeholder="城市、景點或想呈現的風景"></textarea></label>
+      <p class="hint">只會將上方摘要送交 OpenAI 搜尋與生圖，請先移除個資。每次生成都可能收費，放棄預覽也一樣。</p>
+      <img data-cv="preview" alt="AI 封面預覽" hidden>
+      <div role="status" class="hint" data-cv="status"></div>
+      <div class="cover-btns">
+        <button type="button" class="btn sm primary" data-cv="apply" hidden>使用這張封面</button>
+        <button type="button" class="btn sm" data-cv="generate">搜尋並生成一張</button>
+        <button type="button" class="btn sm ghost" data-cv="cancel">放棄</button>
+      </div>
+    </div></div>`;
 }
 /** 在表單中預覽封面；trip 為 null 時（新旅行）只預覽地點預設照片 */
 async function showCoverPreview(box, emoji, trip) {
@@ -2034,8 +2140,8 @@ function mapHtml() {
     <div class="fp-list" id="fpList"><span class="muted" style="font-size:13px">正在標記去過的城市…</span></div>
   </section>`;
 }
-/** 家（地圖上用不同的標記，旅行去到這兩個城市也不另外插旅行圖釘） */
-const HOMES = [{ name: 'Taipei', lat: 25.0330, lng: 121.5654 }, { name: 'Shanghai', lat: 31.2304, lng: 121.4737 }];
+/** 家（地圖上用不同的標記，旅行去到這些城市也不另外插旅行圖釘） */
+const HOMES = [];
 const nearHome = p => HOMES.some(h => Math.abs(h.lat - p.lat) < 0.5 && Math.abs(h.lng - p.lng) < 0.5);
 /** 圖釘：先畫手機上存的，再視需要在背景更新 */
 async function loadPins() {
@@ -2057,7 +2163,7 @@ async function refreshPins() {
 function drawPins(pins) {
   const g = $('#pins'); if (!g) return;
   pins = pins.filter(p => !nearHome(p));
-  // 台北和上海在世界地圖上很近：徽章稍微左右錯開，用細線連回真正位置
+  // 相近的徽章錯開，以細線連回地圖位置。
   const homeSvg = HOMES.map((h, k) => {
     const [x, y] = projectNE(h.lng, h.lat);
     const dx = k === 0 ? 16 : -16, dy = k === 0 ? 8 : -10;
@@ -2936,16 +3042,19 @@ function openSettings() {
   openSheet('旅行設定', body, `<span class="sp"></span><button class="btn primary" id="sSave">儲存</button>`, sh => {
     const form = $('#sForm', sh);
     const cbox = $('.cover-box', sh);
+    const discardAI = bindCoverAI(cbox, form, legs, t.id);
     showCoverPreview(cbox, t.emoji, S.b.trip);
     form.querySelector('[name=emoji]').addEventListener('change', e => { syncExtraMain(form); if (!(S.b.trip.cover && S.b.trip.cover.custom)) showCoverPreview(cbox, e.target.value, null); });
     $('[data-cv=up]', cbox).onclick = () => pickFiles(async fl => {
       const f = fl[0]; if (!f || !/^image[/]/.test(f.type)) { toast('請選擇照片', 'err'); return; }
+      discardAI();
       toast('上傳封面中…', 'info', true);
       const nt = await call('apiSetTripCover', t.id, { name: f.name.replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', data: await toJpeg(f, 1800) });
       S.b.trip = nt; S.trips = S.trips.map(x => x.id === nt.id ? Object.assign(x, { cover: nt.cover }) : x);
       showCoverPreview(cbox, nt.emoji, nt); toast('封面已更新');
     });
     $('[data-cv=reset]', cbox).onclick = async () => {
+      discardAI();
       const nt = await call('apiSetTripCover', t.id, null);
       S.b.trip = nt; S.trips = S.trips.map(x => x.id === nt.id ? Object.assign(x, { cover: nt.cover }) : x);
       showCoverPreview(cbox, fv(form, 'emoji'), nt); toast('已恢復預設照片');
@@ -3006,7 +3115,7 @@ function openNewTrip() {
   const body = `<form class="form" id="nForm" autocomplete="off">
     <label class="field"><span>旅行名稱</span><input name="name" placeholder="例如：Japan 2027 春"></label>
     <label class="field"><span>主要目的地（決定封面照片）</span><select name="emoji">${emojiOptions('✈️')}</select></label>
-    <div class="field cover-box"><div class="cover-prev"><span>載入照片中…</span></div><p class="hint" style="margin:6px 0 0">建立後可以在設定裡換成自己的照片。</p></div>
+    <div class="field cover-box"><div class="cover-prev"><span>載入照片中…</span></div><p class="hint" style="margin:6px 0 0">建立後可在旅行設定上傳照片或用 AI 生成封面。</p></div>
     ${extraPicker('✈️', [])}
     <datalist id="emoList3">${EMOJIS.map(e => `<option value="${e}">`).join('')}</datalist>
     <div class="row2"><label class="field"><span>出發</span><input type="date" name="start_date"></label><label class="field"><span>回程</span><input type="date" name="end_date"></label></div>
