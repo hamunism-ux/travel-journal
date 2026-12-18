@@ -1,0 +1,482 @@
+[
+ {
+  "no": 1,
+  "id": "taiwan",
+  "variant": 2,
+  "label": "台灣",
+  "file": "covers/cover_taiwan_2.jpg",
+  "prompt": "Taipei skyline with Taipei 101 seen from Elephant Mountain, city lights coming on, blue hour just after sunset. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 2,
+  "id": "taiwan",
+  "variant": 3,
+  "label": "台灣",
+  "file": "covers/cover_taiwan_3.jpg",
+  "prompt": "Sun Moon Lake with a small wooden boat on calm water and forested hills, soft misty morning. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 3,
+  "id": "taiwan",
+  "variant": 4,
+  "label": "台灣",
+  "file": "covers/cover_taiwan_4.jpg",
+  "prompt": "Taroko Gorge marble cliffs with a turquoise river winding through the canyon, bright midday sun. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 4,
+  "id": "taiwan",
+  "variant": 5,
+  "label": "台灣",
+  "file": "covers/cover_taiwan_5.jpg",
+  "prompt": "Alishan sea of clouds over mountain ridges with green tea terraces in the foreground, sunrise. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 5,
+  "id": "china",
+  "variant": 2,
+  "label": "中國",
+  "file": "covers/cover_china_2.jpg",
+  "prompt": "Shanghai Pudong skyline with the Oriental Pearl Tower across the Huangpu River from the Bund, blue hour. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 6,
+  "id": "china",
+  "variant": 3,
+  "label": "中國",
+  "file": "covers/cover_china_3.jpg",
+  "prompt": "Hangzhou West Lake with an arched stone bridge, weeping willows and a distant pagoda, misty spring morning. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 7,
+  "id": "china",
+  "variant": 4,
+  "label": "中國",
+  "file": "covers/cover_china_4.jpg",
+  "prompt": "Jiangnan water town canal with stone bridge, white-walled black-tiled houses and red lanterns reflected in water, dusk. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 8,
+  "id": "china",
+  "variant": 5,
+  "label": "中國",
+  "file": "covers/cover_china_5.jpg",
+  "prompt": "Li River karst peaks near Guilin with a single bamboo raft on the river, soft morning light. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 9,
+  "id": "china",
+  "variant": 6,
+  "label": "中國",
+  "file": "covers/cover_china_6.jpg",
+  "prompt": "Forbidden City golden-tiled roofs covered with fresh snow, clear winter day. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 10,
+  "id": "japan",
+  "variant": 2,
+  "label": "日本",
+  "file": "covers/cover_japan_2.jpg",
+  "prompt": "Kiyomizu-dera wooden stage in Kyoto surrounded by red autumn maples, late afternoon. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 11,
+  "id": "japan",
+  "variant": 3,
+  "label": "日本",
+  "file": "covers/cover_japan_3.jpg",
+  "prompt": "Arashiyama bamboo grove path in Kyoto, tall green bamboo, soft morning light. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 12,
+  "id": "japan",
+  "variant": 4,
+  "label": "日本",
+  "file": "covers/cover_japan_4.jpg",
+  "prompt": "Shirakawa-go thatched gassho houses in deep snow with warm lit windows, blue hour. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 13,
+  "id": "japan",
+  "variant": 5,
+  "label": "日本",
+  "file": "covers/cover_japan_5.jpg",
+  "prompt": "Osaka Castle above its moat with cherry blossoms in full bloom, bright spring day. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 14,
+  "id": "korea",
+  "variant": 2,
+  "label": "韓國",
+  "file": "covers/cover_korea_2.jpg",
+  "prompt": "Seoul skyline with N Seoul Tower on Namsan hill, dusk with city lights. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 15,
+  "id": "korea",
+  "variant": 3,
+  "label": "韓國",
+  "file": "covers/cover_korea_3.jpg",
+  "prompt": "Bukchon hanok village tiled rooftops with the modern city in the distance, clear morning. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 16,
+  "id": "korea",
+  "variant": 4,
+  "label": "韓國",
+  "file": "covers/cover_korea_4.jpg",
+  "prompt": "Gamcheon colorful hillside village in Busan overlooking the sea, bright afternoon. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 17,
+  "id": "korea",
+  "variant": 5,
+  "label": "韓國",
+  "file": "covers/cover_korea_5.jpg",
+  "prompt": "Seongsan Ilchulbong crater on Jeju with yellow canola flower fields, sunrise. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 18,
+  "id": "hongkong",
+  "variant": 2,
+  "label": "香港",
+  "file": "covers/cover_hongkong_2.jpg",
+  "prompt": "traditional junk boat with red sails crossing Victoria Harbour with skyline behind, bright day. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 19,
+  "id": "macau",
+  "variant": 2,
+  "label": "澳門",
+  "file": "covers/cover_macau_2.jpg",
+  "prompt": "Taipa Village pastel colonial houses and cobbled lane, soft afternoon. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 20,
+  "id": "usa",
+  "variant": 2,
+  "label": "美國",
+  "file": "covers/cover_usa_2.jpg",
+  "prompt": "Grand Canyon layered red cliffs from the South Rim, golden sunset. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 21,
+  "id": "usa",
+  "variant": 3,
+  "label": "美國",
+  "file": "covers/cover_usa_3.jpg",
+  "prompt": "Na Pali coast cliffs in Kauai, Hawaii with turquoise sea, bright morning. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 22,
+  "id": "italy",
+  "variant": 2,
+  "label": "義大利",
+  "file": "covers/cover_italy_2.jpg",
+  "prompt": "Venice Grand Canal with gondolas and old palazzi, soft morning light. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 23,
+  "id": "italy",
+  "variant": 3,
+  "label": "義大利",
+  "file": "covers/cover_italy_3.jpg",
+  "prompt": "Florence skyline with the Duomo dome over terracotta roofs, warm late afternoon. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 24,
+  "id": "italy",
+  "variant": 4,
+  "label": "義大利",
+  "file": "covers/cover_italy_4.jpg",
+  "prompt": "Rome Colosseum exterior, blue hour with warm floodlights. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 25,
+  "id": "italy",
+  "variant": 5,
+  "label": "義大利",
+  "file": "covers/cover_italy_5.jpg",
+  "prompt": "Tuscany rolling hills with a cypress-lined road, misty sunrise. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 26,
+  "id": "thailand",
+  "variant": 2,
+  "label": "泰國",
+  "file": "covers/cover_thailand_2.jpg",
+  "prompt": "longtail boats on clear turquoise water beneath limestone cliffs in Krabi, bright day. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 27,
+  "id": "vietnam",
+  "variant": 2,
+  "label": "越南",
+  "file": "covers/cover_vietnam_2.jpg",
+  "prompt": "Hoi An old town riverside with colorful silk lanterns, dusk. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 28,
+  "id": "singapore",
+  "variant": 2,
+  "label": "新加坡",
+  "file": "covers/cover_singapore_2.jpg",
+  "prompt": "Marina Bay waterfront skyline reflected in the bay, blue hour. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 29,
+  "id": "malaysia",
+  "variant": 2,
+  "label": "馬來西亞",
+  "file": "covers/cover_malaysia_2.jpg",
+  "prompt": "Cameron Highlands rolling green tea plantations, soft morning. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 30,
+  "id": "indonesia",
+  "variant": 2,
+  "label": "印尼",
+  "file": "covers/cover_indonesia_2.jpg",
+  "prompt": "Bali Tegallalang rice terraces with palm trees, soft morning. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 31,
+  "id": "philippines",
+  "variant": 2,
+  "label": "菲律賓",
+  "file": "covers/cover_philippines_2.jpg",
+  "prompt": "Chocolate Hills of Bohol, rounded green hills, clear day. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 32,
+  "id": "canada",
+  "variant": 2,
+  "label": "加拿大",
+  "file": "covers/cover_canada_2.jpg",
+  "prompt": "Old Quebec City with Chateau-style castle hotel in winter snow, blue hour. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 33,
+  "id": "mexico",
+  "variant": 2,
+  "label": "墨西哥",
+  "file": "covers/cover_mexico_2.jpg",
+  "prompt": "Caribbean turquoise beach with white sand and palm trees near Tulum, bright day. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 34,
+  "id": "uk",
+  "variant": 2,
+  "label": "英國",
+  "file": "covers/cover_uk_2.jpg",
+  "prompt": "Scottish Highlands castle on a small island in a loch, moody but bright afternoon. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 35,
+  "id": "france",
+  "variant": 2,
+  "label": "法國",
+  "file": "covers/cover_france_2.jpg",
+  "prompt": "Provence lavender field rows with a stone farmhouse, golden evening. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 36,
+  "id": "spain",
+  "variant": 2,
+  "label": "西班牙",
+  "file": "covers/cover_spain_2.jpg",
+  "prompt": "Plaza de Espana in Seville with tiled bridges and canal, bright afternoon. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 37,
+  "id": "germany",
+  "variant": 2,
+  "label": "德國",
+  "file": "covers/cover_germany_2.jpg",
+  "prompt": "Rothenburg ob der Tauber half-timbered houses on a cobbled street, soft morning. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 38,
+  "id": "switzerland",
+  "variant": 2,
+  "label": "瑞士",
+  "file": "covers/cover_switzerland_2.jpg",
+  "prompt": "Lauterbrunnen valley with waterfall and wooden chalets, bright summer day. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 39,
+  "id": "iceland",
+  "variant": 2,
+  "label": "冰島",
+  "file": "covers/cover_iceland_2.jpg",
+  "prompt": "black sand beach with basalt columns and sea stacks, soft overcast light. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 40,
+  "id": "europe",
+  "variant": 2,
+  "label": "歐洲",
+  "file": "covers/cover_europe_2.jpg",
+  "prompt": "Prague Charles Bridge and old town spires over the river, sunrise. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 41,
+  "id": "australia",
+  "variant": 2,
+  "label": "澳洲",
+  "file": "covers/cover_australia_2.jpg",
+  "prompt": "Uluru red monolith in the desert, late afternoon. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 42,
+  "id": "newzealand",
+  "variant": 2,
+  "label": "紐西蘭",
+  "file": "covers/cover_newzealand_2.jpg",
+  "prompt": "Lake Tekapo with lupin flowers and snowy peaks, clear morning. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 43,
+  "id": "dubai",
+  "variant": 2,
+  "label": "杜拜",
+  "file": "covers/cover_dubai_2.jpg",
+  "prompt": "golden desert sand dunes with long shadows, late afternoon. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 44,
+  "id": "turkey",
+  "variant": 2,
+  "label": "土耳其",
+  "file": "covers/cover_turkey_2.jpg",
+  "prompt": "Istanbul skyline with domes and minarets over the Bosphorus, dusk. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 45,
+  "id": "newyork",
+  "variant": 2,
+  "label": "紐約",
+  "file": "covers/cover_newyork_2.jpg",
+  "prompt": "Central Park autumn trees with Manhattan towers behind, bright fall day. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 46,
+  "id": "sanfrancisco",
+  "variant": 2,
+  "label": "舊金山",
+  "file": "covers/cover_sanfrancisco_2.jpg",
+  "prompt": "row of colorful Victorian houses on a hill with city skyline, bright afternoon. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 47,
+  "id": "lasvegas",
+  "variant": 2,
+  "label": "拉斯維加斯",
+  "file": "covers/cover_lasvegas_2.jpg",
+  "prompt": "Red Rock Canyon red sandstone with desert road, late afternoon. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 48,
+  "id": "chicago",
+  "variant": 2,
+  "label": "芝加哥",
+  "file": "covers/cover_chicago_2.jpg",
+  "prompt": "Chicago lakefront skyline across Lake Michigan, summer morning. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 49,
+  "id": "tokyo",
+  "variant": 2,
+  "label": "東京",
+  "file": "covers/cover_tokyo_2.jpg",
+  "prompt": "Senso-ji five-story pagoda in Asakusa with Tokyo Skytree in the distance, blue hour. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 50,
+  "id": "fuji",
+  "variant": 2,
+  "label": "富士山",
+  "file": "covers/cover_fuji_2.jpg",
+  "prompt": "Mount Fuji reflected in Lake Kawaguchi with autumn leaves, clear morning. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 51,
+  "id": "nationalpark",
+  "variant": 2,
+  "label": "國家公園",
+  "file": "covers/cover_nationalpark_2.jpg",
+  "prompt": "Grand Teton mountains with a meandering river, sunrise. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 52,
+  "id": "snowmountain",
+  "variant": 2,
+  "label": "雪山",
+  "file": "covers/cover_snowmountain_2.jpg",
+  "prompt": "snowy alpine ridge with a lone hut, clear winter day. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 53,
+  "id": "island",
+  "variant": 2,
+  "label": "海島",
+  "file": "covers/cover_island_2.jpg",
+  "prompt": "overwater villas on a turquoise lagoon, bright day. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 54,
+  "id": "beach",
+  "variant": 2,
+  "label": "海灘",
+  "file": "covers/cover_beach_2.jpg",
+  "prompt": "tropical cove with gentle waves and a wooden boat on the sand, bright morning. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 55,
+  "id": "heritage",
+  "variant": 2,
+  "label": "古蹟",
+  "file": "covers/cover_heritage_2.jpg",
+  "prompt": "Angkor Wat temple reflected in a pond, sunrise. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 56,
+  "id": "food",
+  "variant": 2,
+  "label": "美食",
+  "file": "covers/cover_food_2.jpg",
+  "prompt": "Taiwanese night market food stalls with steam rising and warm lights, no readable signs, evening. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 57,
+  "id": "ski",
+  "variant": 2,
+  "label": "滑雪",
+  "file": "covers/cover_ski_2.jpg",
+  "prompt": "empty groomed ski slope with snowy pine trees and chairlift, bright blue-sky day. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 58,
+  "id": "roadtrip",
+  "variant": 2,
+  "label": "公路旅行",
+  "file": "covers/cover_roadtrip_2.jpg",
+  "prompt": "empty road along a dramatic coast with green hills, soft afternoon. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 59,
+  "id": "cruise",
+  "variant": 2,
+  "label": "郵輪",
+  "file": "covers/cover_cruise_2.jpg",
+  "prompt": "white cruise ship anchored off a Greek island with white houses, bright day. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ },
+ {
+  "no": 60,
+  "id": "travel",
+  "variant": 2,
+  "label": "旅行（通用）",
+  "file": "covers/cover_travel_2.jpg",
+  "prompt": "vintage suitcase and camera on a train platform beside a passing train, soft morning. Photorealistic travel photography, shot on a full-frame camera, natural true-to-life colors, realistic lighting, high detail, 3:2 landscape composition with the main subject centered and fully inside the middle 40% of the frame, bright-to-medium exposure (never dark or murky), no text, no letters, no signage, no logos, no watermark, no border, no flag, no people as the subject and no recognizable faces."
+ }
+]

@@ -1,0 +1,50 @@
+# 自動部署手機版：main 分支的介面或手機版設定有變動時，用 tools/build_pages.py 產生網站並發布到 GitHub Pages。
+# 需要在 repo 的 Settings → Pages 把 Source 設為「GitHub Actions」（只要設一次）。
+name: Deploy PWA to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps-script/Index.html'
+      - 'pages/**'
+      - 'tools/build_pages.py'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/configure-pages@v5
+      - name: Build PWA
+        run: python3 tools/build_pages.py dist-pages
+      - name: Check every inline script parses
+        run: |
+          node -e '
+            const s = require("fs").readFileSync("dist-pages/index.html", "utf8");
+            const re = /<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g; let m, n = 0;
+            while ((m = re.exec(s))) { new Function(m[1]); n++; }
+            console.log("scripts ok:", n);'
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist-pages
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

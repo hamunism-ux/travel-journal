@@ -1,1 +1,4 @@
+tests/harness/
+dist-pages/
 .DS_Store
+node_modules/
