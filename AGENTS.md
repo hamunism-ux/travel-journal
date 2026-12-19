@@ -25,6 +25,7 @@ Read `HANDOFF.md` first. It holds the architecture, the data model, the user's p
 - `covers/`: the AI-generated destination cover images and the brief for the next batch.
 
 ## Rules
+- For requested Travel Journal changes, test first, then merge your own pull request into `main` without asking for separate confirmation. Verify any resulting deployment and report its status. Leave unrelated pull requests alone.
 - All user data lives in the user's Google Drive (the spreadsheet and the "[Active] Travel Journal" folder). GitHub holds code only. Do not move or migrate data.
 - This repo is **public**. Never commit secrets, the sync URL, the user's email, or personal travel data (hotels, addresses, confirmation codes, seed/import files). Those exist only in the user's private handoff zip.
 - Secrets live only in Apps Script Script Properties: `SYNC_TOKEN`, `OPENAI_API_KEY`. Never hard-code them.
