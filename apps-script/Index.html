@@ -130,6 +130,7 @@ main { padding: 0 0 calc(var(--nav-h) + 76px); max-width: 1080px; margin: 0 auto
 .trip-card .city-path { min-width: 0; overflow-wrap: anywhere; }
 .trip-card .city-next { display: inline-block; max-width: 100%; }
 .trip-card .city-next::before { content: "→"; margin: 0 6px; color: var(--muted); font-weight: 400; }
+.home .trip-divider { border: 0; border-top: 1px dashed var(--faint); margin: 18px 4px; opacity: .8; }
 .trip-card.compact { margin-bottom: 10px; }
 .trip-card.compact .info { padding-block: 10px; gap: 3px; }
 .trip-card.compact .cover svg { width: 22px; height: 22px; }
@@ -575,7 +576,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-19 #42';
+const APP_VERSION = '2026-12-19 #43';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -2317,10 +2318,12 @@ function tripDates(t) {
   return `<div class="dates">${range}${b ? '<span class="duration">' + (diffDays(a,b) + 1) + ' 天</span>' : ''}</div>`;
 }
 function homeHtml() {
-  const list = S.trips.map(t => {
+  const list = S.trips.map((t, i) => {
     const kind = tripKind(t);
+    const divider = i > 0 && (kind === 'on' || kind === 'done') && tripKind(S.trips[i - 1]) === 'up'
+      ? '<hr class="trip-divider">' : '';
     const badge = kind === 'on' || kind === 'up' ? `<span class="state ${kind}">${esc(tripState(t))}</span>` : '';
-    return `<button class="trip-card ${kind}${kind === 'done' ? ' compact' : ''}" data-act="open-trip" data-id="${esc(t.id)}">
+    return `${divider}<button class="trip-card ${kind}${kind === 'done' ? ' compact' : ''}" data-act="open-trip" data-id="${esc(t.id)}">
       <div class="cover">${ic('plane')}<img alt=""></div>
       <div class="info">
         <div class="trip-heading"><h2>${esc(t.name)}</h2>${badge}</div>
