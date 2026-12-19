@@ -229,26 +229,28 @@ main { padding: 0 0 calc(var(--nav-h) + 76px); max-width: 1080px; margin: 0 auto
 .item { display: grid; grid-template-columns: 26px 1fr; column-gap: 10px; gap: 0 6px; align-items: start; padding: 6px 0; border-top: 1px dashed var(--line); cursor: pointer; }
 .item:first-child { border-top: 0; }
 .item .body { min-width: 0; }
-.item .ttl { font-weight: 600; word-break: break-word; }
+.item .ttl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding-top: 2px; font-weight: 600; overflow-wrap: anywhere; }
 .item .sub { font-size: 12.5px; color: var(--muted); margin-top: 1px; word-break: break-word; }
 .tag { font-weight: 700; white-space: nowrap; }
 .tic { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: color-mix(in srgb, currentColor 14%, transparent); }
 .tic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.item .ttl { padding-top: 2px; }
-.item .ttl .tm { font-family: var(--num); font-size: 17px; font-weight: 700; margin-right: 6px; }
-.item .ttl .tm small { font-size: 14px; font-weight: 500; color: var(--muted); }
+.item .ttl .tm, .flight .fp b {
+  font-family: var(--sans); font-size: 16px; font-weight: 600; line-height: 1.4;
+  font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink);
+}
 .chip .tic { width: 20px; height: 20px; background: none; border-radius: 0; }
 .chip input:checked + span .tic { color: inherit; }
 /* flight card inside a 行 item */
-.flight { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin-top: 6px; padding: 8px 12px; background: var(--surface-2); border-radius: 10px; }
-.flight .fp b { display: block; font-family: var(--num); font-size: 24px; font-weight: 700; line-height: 1; }
-.flight .fp b sup { font-size: 13px; color: var(--today); margin-left: 2px; vertical-align: 9px; }
-.flight .fp span { display: block; font-family: var(--num); font-size: 15px; font-weight: 600; color: var(--t-go); letter-spacing: .06em; }
+.flight { display: grid; grid-template-columns: minmax(0, 1fr) clamp(24px, 100% - 144px, 36%) minmax(0, 1fr); align-items: start; gap: 4px; margin-top: 4px; padding: 6px 8px; background: var(--surface-2); border-radius: 10px; }
+.flight .fp { overflow-wrap: anywhere; }
+.flight .fp b { display: block; }
+.flight .fp b sup { font-size: 11px; color: var(--today); margin-left: 2px; vertical-align: super; line-height: 0; }
+.flight .fp span { display: block; font-size: 13px; font-weight: 600; color: var(--t-go); letter-spacing: .04em; }
 .flight .fp small { display: block; font-size: 11.5px; color: var(--muted); }
 .flight .fp.r { text-align: right; }
-.flight.ground .fp span { font-family: var(--sans); font-size: 13px; letter-spacing: 0; }
+.flight.ground .fp span { letter-spacing: 0; }
 .flight.ground .fl svg.ground { transform: translateX(-50%); }
-.flight .fl { position: relative; height: 0; border-top: 2px dashed var(--line); }
+.flight .fl { align-self: center; position: relative; height: 0; border-top: 2px dashed var(--line); }
 .flight .fl svg { position: absolute; left: 50%; top: -11px; transform: translateX(-50%); width: 20px; height: 20px; color: var(--t-go); background: var(--surface-2); fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; padding: 0 2px; box-sizing: content-box; }
 .hint { font-size: 12.5px; color: var(--muted); margin: -4px 0 12px; }
 .tag.go { color: var(--t-go); } .tag.stay { color: var(--t-stay); } .tag.food { color: var(--t-food); } .tag.wear { color: var(--t-wear); }
@@ -567,7 +569,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-18 #38';
+const APP_VERSION = '2026-12-19 #39';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -2297,13 +2299,13 @@ function flightHtml(i, fp) {
 function itemHtml(i) {
   const fp = flightParts(i);
   const isFlight = i.type === '行' && (fp.from || fp.to || i.end_time);
-  const time = isFlight || !i.time ? '' : `<span class="tm">${esc(i.time)}${i.end_time ? `<small>–${esc(i.end_time)}</small>` : ''}</span>`;
+  const time = isFlight || !i.time ? '' : `<span class="tm">${esc(i.time)}${i.end_time ? `–${esc(i.end_time)}` : ''}</span>`;
   const sub = itemSub(i);
   const where = i.address || '';
   return `<li class="item" role="button" tabindex="0" data-act="item" data-id="${esc(i.id)}">
     ${i.type === '行' ? modeIcon(modeOf(i)) : typeIcon(i.type)}
     <div class="body">
-      <div class="ttl">${time}${esc(fp.title)}</div>
+      <div class="ttl">${time}<span>${esc(fp.title)}</span></div>
       ${isFlight ? flightHtml(i, fp) : ''}
       ${sub ? `<div class="sub">${sub}</div>` : ''}
       ${(i.ticket_ids || where) ? `<div class="chips-inline">${stubsHtml(i.ticket_ids)}
