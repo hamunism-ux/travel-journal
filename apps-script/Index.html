@@ -576,7 +576,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-19 #43';
+const APP_VERSION = '2026-12-19 #44';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -2320,7 +2320,8 @@ function tripDates(t) {
 function homeHtml() {
   const list = S.trips.map((t, i) => {
     const kind = tripKind(t);
-    const divider = i > 0 && (kind === 'on' || kind === 'done') && tripKind(S.trips[i - 1]) === 'up'
+    const previous = i ? tripKind(S.trips[i - 1]) : '';
+    const divider = previous && kind && previous !== kind
       ? '<hr class="trip-divider">' : '';
     const badge = kind === 'on' || kind === 'up' ? `<span class="state ${kind}">${esc(tripState(t))}</span>` : '';
     return `${divider}<button class="trip-card ${kind}${kind === 'done' ? ' compact' : ''}" data-act="open-trip" data-id="${esc(t.id)}">
