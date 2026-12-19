@@ -569,7 +569,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-19 #39';
+const APP_VERSION = '2026-12-19 #40';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -2162,9 +2162,22 @@ async function refreshPins() {
   } catch (e) { if (!S.pins) { const l = $('#fpList'); if (l) l.innerHTML = `<span class="muted" style="font-size:13px">地圖暫時無法載入：${esc(errMsg(e))}</span>`; } }
   pinsBusy = false;
 }
+// 舊版圖釘可能來自旅行標題。只過濾顯示，不改原始地點或快取。
+// 避免單憑名稱排除與城市同名的行政區（如 New York、Osaka）。
+const MAP_REGIONS = new Set([
+  'california', '加州', '加利福尼亞州', '加利福尼亚州', 'texas', 'florida', 'hawaii',
+  'tuscany', 'toscana', '托斯卡尼', '托斯卡納', '托斯卡纳', 'lombardy', 'sicily',
+  'bavaria', 'provence', 'hokkaido', '北海道'
+]);
+function showCityPin(p) {
+  const name = String(p.name || '').trim().replace(/\s+/g, ' ');
+  if (!name || nearHome(p) || MAP_REGIONS.has(name.toLowerCase())) return false;
+  if (/返家|回家|返鄉|返乡|返國|返国|回國|回国|\b(?:return(?:ing)? home|back home|homecoming)\b/i.test(name)) return false;
+  return !/(?:省|自治區|自治区|特別行政區|特别行政区| (?:province|prefecture|region|state))$/i.test(name);
+}
 function drawPins(pins) {
   const g = $('#pins'); if (!g) return;
-  pins = pins.filter(p => !nearHome(p));
+  pins = pins.filter(showCityPin);
   // 相近的徽章錯開，以細線連回地圖位置。
   const homeSvg = HOMES.map((h, k) => {
     const [x, y] = projectNE(h.lng, h.lat);
@@ -2184,7 +2197,7 @@ function drawPins(pins) {
   const fl = $('#fpList'); if (!fl) return;
   fl.innerHTML = HOMES.map(h => `<span class="fp-chip home" title="家">${ic('home')}${esc(h.name)}</span>`).join('') +
     (pins.length ? pins.map(p => `<span class="fp-chip" title="${esc(p.trips.join('、'))}">${esc(p.name)}</span>`).join('')
-    : '<span class="muted" style="font-size:13px">出發後，旅行裡的城市會自動標在地圖上。</span>');
+    : HOMES.length ? '' : '<span class="muted" style="font-size:13px">出發後，旅行裡的城市會自動標在地圖上。</span>');
 }
 
 function homeHtml() {
