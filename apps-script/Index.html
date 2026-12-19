@@ -575,7 +575,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-19 #41';
+const APP_VERSION = '2026-12-19 #42';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -1388,6 +1388,7 @@ function rateOf(cur) { const t = S.b.trip; if (!cur || cur === t.base_currency) 
 /* =========================================================
  *  啟動
  * ========================================================= */
+let homeBootPending = false;
 async function boot() {
   if (!HAS_GAS) {
     const fromLink = parseCode(location.hash);
@@ -1395,33 +1396,36 @@ async function boot() {
     if (!Net.cfg) { renderSetup(); return; }
     registerSW();
   }
+  homeBootPending = true;
   const last = store.get('lastTrip') || '';
   // 1) 先用上次存在這台裝置的資料立刻畫出來
-  const cTrips = await Cache.get('trips'), cBundle = last ? await Cache.get('bundle:' + last) : null;
+  const [cTrips, cBundle] = await Promise.all([Cache.get('trips'), last ? Cache.get('bundle:' + last) : null]);
   let shown = false;
   if (cTrips) { S.trips = cTrips; if (cBundle) openBundle(cBundle, true, true); else render(); shown = true; }
   // 2) 背景跟試算表同步，拿到新資料再更新畫面
   try {
     const r = await call('apiBoot', last);
     if (r.me) { S.me = r.me; store.set('me', r.me); }
+    HOMES.splice(0, HOMES.length, ...(r.homes || []));
     if (r.pins) {
       S.pins = r.pins; S.pinsMissing = r.pins_missing || 0; S.pinsFresh = !S.pinsMissing; Cache.set('pins', r.pins);
       drawPins(r.pins);
       if (S.pinsMissing) refreshPins();
     }
-    HOMES.splice(0, HOMES.length, ...(r.homes || []));
+    const sameCards = shown && !S.b && !r.bundle && JSON.stringify(S.trips) === JSON.stringify(r.trips);
     S.trips = r.trips || []; Cache.set('trips', S.trips);
     if (r.bundle) {
       Cache.set('bundle:' + r.bundle.trip.id, r.bundle);
       if (!shown || !S.b) openBundle(r.bundle, true);
       else if (S.b.trip.id === r.bundle.trip.id) { S.b = r.bundle; reindex(); if (!$('#overlay') && !$('#viewer')) renderMain(true); }
-    } else if (!shown || !S.b) render();
+    } else if (!sameCards && (!shown || !S.b)) render();
     prefetchSoon();
   } catch (e) {
     if (!shown) $('#app').innerHTML = `<div class="empty"><p>無法載入資料</p><p class="muted">${esc(errMsg(e))}</p><button class="btn" data-act="reload">重試</button>${HAS_GAS ? '' : ' <button class="btn" data-act="connect">連線設定</button>'}</div>`;
     else if (isNetErr(e)) toast('目前沒有網路，先用手機裡的資料；記的帳會在連上網路後自動送出');
     else toast('目前顯示的是上次的資料，同步失敗：' + esc(errMsg(e)), 'err');
   }
+  homeBootPending = false;
   scheduleSync(600);
 }
 function openBundle(b, first, fromCache) {
@@ -1437,14 +1441,14 @@ async function openTrip(id) {
   const c = await Cache.get('bundle:' + id);
   if (c) openBundle(c, false, true); else $('#app').innerHTML = '<div class="loading">載入中…</div>';
   try {
-    const b = await call('apiGetTrip', id);
+    const b = await (routeReads.get(id) || call('apiGetTrip', id));
     if (c && S.b && S.b.trip.id === id) { S.b = b; reindex(); Cache.set('bundle:' + id, b); if (!$('#overlay') && !$('#viewer')) renderMain(true); }
     else openBundle(b);
     prefetchSoon();
   } catch (e) { if (!c) { S.b = null; render(); } }
 }
 async function goHome() {
-  if (S.b) cardRoutes.set(S.b.trip.id, cardCities(S.b));
+  if (S.b) rememberRoute(S.b);
   S.pinsFresh = false; S.pinsMissing = undefined;  // 回首頁：先畫手機上存的，背景再確認
   S.b = null; store.set('lastTrip', '');
   render();
@@ -1944,19 +1948,21 @@ function assignCovers(trips, cat) {
   store.set('autoCover', JSON.stringify(next));
 }
 S.coverUrl = {};
-async function coverDataUrl(fileId) {
-  if (S.coverUrl[fileId]) return S.coverUrl[fileId];
-  const c = await Cache.get('img:' + fileId);
-  if (c) return (S.coverUrl[fileId] = c.dataUrl);
-  const r = await api('apiImage', fileId);
-  Cache.set('img:' + fileId, r);
-  return (S.coverUrl[fileId] = r.dataUrl);
-}
-/** 取得某趟旅行的封面（必要時請伺服器下載該地點的預設照片） */
+const coverReads = new Map();
 async function coverUrl(fileId) {
   if (S.coverUrl[fileId]) return S.coverUrl[fileId];
-  try { return (S.coverUrl[fileId] = await Direct.load(fileId, 800)); } catch (e) {}
-  return coverDataUrl(fileId);
+  if (coverReads.has(fileId)) return coverReads.get(fileId);
+  const task = (async () => {
+    const c = await Cache.get('img:' + fileId);
+    if (c && c.dataUrl) return c.dataUrl;
+    try { return await Direct.load(fileId, 800, 4000); } catch (_) {}
+    const r = await api('apiImage', fileId);
+    if (r.dataUrl) Cache.set('img:' + fileId, r);
+    return r.dataUrl;
+  })();
+  coverReads.set(fileId, task);
+  try { return (S.coverUrl[fileId] = await task); }
+  finally { coverReads.delete(fileId); }
 }
 async function tripCover(t) {
   const custom = t.cover && t.cover.custom, auto = S.autoCover[t.id];
@@ -1971,17 +1977,26 @@ async function tripCover(t) {
   return { url: await coverUrl(t.cover.file_id), file_id: t.cover.file_id, credit: t.cover.credit, credit_url: t.cover.credit_url, custom: t.cover.custom };
 }
 async function loadHomeCovers() {
+  // 先用既有封面和已分配的照片，不等目錄。
+  if (!S.coverCat) paintHomeCovers(true);
   try { assignCovers(S.trips, await loadCoverCat()); } catch (e) {}
+  if (S.b) return;
   // 背景拿到較新的目錄（例如剛加了變化版）時，再分配一次
   if (coverCatTask) coverCatTask.then(c => { if (!S.b && c) { const before = JSON.stringify(S.autoCover); assignCovers(S.trips, c); if (JSON.stringify(S.autoCover) !== before) paintHomeCovers(); } });
   paintHomeCovers();
 }
-function paintHomeCovers() {
+function paintHomeCovers(knownOnly = false) {
   S.trips.forEach(async t => {
+    if (knownOnly && !S.autoCover[t.id] && !(t.cover && t.cover.file_id)) return;
+    const img = document.querySelector(`.trip-card[data-id="${t.id}"] .cover img`);
+    if (!img) return;
+    const pass = img._paint = (img._paint || 0) + 1;
     try {
       const c = await tripCover(t); if (!c) return;
-      const img = document.querySelector(`.trip-card[data-id="${t.id}"] .cover img`);
-      if (img) { img.style.objectPosition = `${focusOf(t)}% 50%`; img.src = c.url; img.onload = () => img.classList.add('on'); }
+      if (pass !== img._paint || !img.isConnected) return;
+      img.style.objectPosition = `${focusOf(t)}% 50%`;
+      img.onload = () => img.classList.add('on');
+      if (img.getAttribute('src') !== c.url) img.src = c.url;
     } catch (e) {}
   });
 }
@@ -2154,9 +2169,9 @@ const HOMES = [];
 const nearHome = p => HOMES.some(h => Math.abs(h.lat - p.lat) < 0.5 && Math.abs(h.lng - p.lng) < 0.5);
 /** 圖釘：先畫手機上存的，再視需要在背景更新 */
 async function loadPins() {
-  if (!S.pins) S.pins = await Cache.get('pins') || null;
+  if (!S.pins) { const saved = await Cache.get('pins'); if (!S.pins) S.pins = saved || null; }
   if (S.pins) drawPins(S.pins);
-  if (S.pinsFresh) return;              // 這次開 App 已經跟伺服器確認過
+  if (homeBootPending || S.pinsFresh) return;              // 這次開 App 已經跟伺服器確認過
   if (S.pins && S.pinsMissing === 0) return;
   refreshPins();
 }
@@ -2209,7 +2224,18 @@ function drawPins(pins) {
 }
 
 // 卡片只讀城市區段，不用旅行標題或圖釘推測。只在本次開啟期間保留城市摘要。
-const cardRoutes = new Map();
+const cardRoutes = new Map(), routeVersions = new Map(), routeReads = new Map();
+function rememberRoute(b) {
+  cardRoutes.set(b.trip.id, cardCities(b));
+  routeVersions.set(b.trip.id, b.trip.updated_at || '');
+}
+function readRouteTrip(id) {
+  if (!routeReads.has(id)) {
+    const pending = api('apiGetTrip', id).finally(() => routeReads.delete(id));
+    routeReads.set(id, pending);
+  }
+  return routeReads.get(id);
+}
 function cardCities(b) {
   const cities = [], seen = new Set();
   const legs = (b.legs || []).slice().sort((a,b) => String(a.start_date || '9999').localeCompare(String(b.start_date || '9999')));
@@ -2232,11 +2258,15 @@ function routeMarkup(cities, kind) {
   }).join('');
   return ic('pin') + '<span class="city-path">' + planned + path + '</span>';
 }
-let readingRoutes = false;
+let readingRoutes = false, routesAgain = false;
 async function loadCardRoutes() {
-  if (readingRoutes || S.b) return;
+  if (S.b) return;
+  if (readingRoutes) { routesAgain = true; return; }
   readingRoutes = true;
   const tried = new Set();
+  for (const t of S.trips) {
+    if (cardRoutes.has(t.id) && t.updated_at && routeVersions.get(t.id) !== t.updated_at) cardRoutes.delete(t.id);
+  }
   const paint = (id, cities) => {
     const card = $$('.trip-card').find(el => el.dataset.id === id);
     if (!card) return;
@@ -2249,9 +2279,9 @@ async function loadCardRoutes() {
       if (!t) return;
       tried.add(t.id);
       try {
-        const b = await api('apiGetTrip', t.id);
+        const b = await readRouteTrip(t.id);
         if (!b || !b.trip || b.trip.id !== t.id || cardRoutes.has(t.id)) continue;
-        cardRoutes.set(t.id, cardCities(b));
+        rememberRoute(b);
         paint(t.id, cardRoutes.get(t.id));
       } catch (_) { /* 離線時保留已顯示的城市 */ }
     }
@@ -2261,11 +2291,21 @@ async function loadCardRoutes() {
       if (cardRoutes.has(t.id)) return;
       try {
         const cached = await Cache.get('bundle:' + t.id);
-        if (cached && !cardRoutes.has(t.id)) paint(t.id, cardCities(cached));
+        if (!cached || cardRoutes.has(t.id)) return;
+        const current = S.trips.find(x => x.id === t.id);
+        if (!current) return;
+        if (cached.trip && cached.trip.id === t.id && current.updated_at &&
+            current.updated_at === cached.trip.updated_at && Array.isArray(cached.legs)) {
+          rememberRoute(cached);
+          paint(t.id, cardRoutes.get(t.id));
+        } else paint(t.id, cardCities(cached));
       } catch (_) {}
     }));
     if (navigator.onLine !== false) await Promise.all([worker(), worker()]);
-  } finally { readingRoutes = false; }
+  } finally {
+    readingRoutes = false;
+    if (routesAgain) { routesAgain = false; await loadCardRoutes(); }
+  }
 }
 function tripDates(t) {
   const a = t.start_date, b = t.end_date;
