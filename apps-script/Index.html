@@ -188,6 +188,9 @@ main { padding: 0 0 calc(var(--nav-h) + 76px); max-width: 1080px; margin: 0 auto
 .pass-stub.photo { background-size: cover; background-position: center; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
 .cover-box [hidden] { display: none !important; }
 .cover-ai { background: var(--surface-2); border-radius: 12px; padding: 12px; margin-top: 10px; }
+.new-cover-toggle { display: flex; gap: 7px; align-items: center; margin-top: 10px; font-weight: 600; cursor: pointer; }
+.form .new-cover-toggle input[type=checkbox] { width: 18px; height: 18px; padding: 0; margin: 0; accent-color: var(--accent); }
+.new-cover-toggle svg.i { color: var(--accent); }
 .cover-ai textarea { width: 100%; margin-top: 6px; font-size: 16px; }
 .cover-ai img { display: block; width: 100%; border-radius: 9px; margin: 8px 0; }
 .cover-box { margin-bottom: 14px; }
@@ -576,7 +579,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-19 #44';
+const APP_VERSION = '2026-12-21 #45';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -2018,7 +2021,7 @@ function coverSummary(form, legs, bundle) {
   return [...new Set(parts.filter(Boolean).map(x => String(x).trim().slice(0, 50)))].join('、').slice(0, 600);
 }
 
-function bindCoverAI(box, form, legs, id) {
+function bindCoverAI(box, form, legs, id, initialSummary) {
   const get = name => $('[data-cv=' + name + ']', box);
   const panel = get('panel'), input = get('summary'), status = get('status');
   const preview = get('preview'), apply = get('apply'), generate = get('generate');
@@ -2041,6 +2044,7 @@ function bindCoverAI(box, form, legs, id) {
     panel.hidden = true;
     get('ai').hidden = false;
     lock(false);
+    if (initialSummary && current()) closeSheet();
   }
   get('ai').onclick = () => {
     if (!current()) return;
@@ -2089,12 +2093,20 @@ function bindCoverAI(box, form, legs, id) {
       }
       if (current()) {
         dismiss();
-        showCoverPreview(box, fv(form, 'emoji'), S.b.trip);
+        if (!initialSummary) showCoverPreview(box, fv(form, 'emoji'), S.b.trip);
         toast('已使用 AI 封面');
       }
     } catch (_) { status.textContent = '無法確認是否儲存成功，請先檢查封面。'; }
     finally { if (saveSettings) saveSettings.disabled = false; get('cancel').disabled = false; lock(false); }
   };
+  if (initialSummary) {
+    input.value = initialSummary;
+    panel.hidden = false;
+    get('ai').parentElement.hidden = true;
+    $('.cover-prev', box).hidden = true;
+    get('cancel').textContent = '保留預設封面';
+    generate.click();
+  }
   return dismiss;
 }
 
@@ -3238,12 +3250,35 @@ function openSettings() {
 }
 
 /* ---------- 新旅行 ---------- */
+function newCoverSummary(form) {
+  const emoji = fv(form, 'emoji');
+  const choice = EMOJI_OPTS.find(pair => pair[0] === emoji);
+  const month = fv(form, 'start_date').slice(5, 7);
+  return [...new Set([fv(form, 'destination'), emoji !== '✈️' && choice && choice[1],
+    month && Number(month) + '月', fv(form, 'scene')].filter(Boolean))].join('、');
+}
+function openNewCover(b, summary, warning) {
+  const msg = warning || '旅行已建立。未套用前會保留預設封面。';
+  openSheet('AI 生成封面', `<p class="hint">${esc(msg)}</p>${coverBoxHtml()}`, '', sh => {
+    bindCoverAI($('.cover-box', sh), null, b.legs, b.trip.id, summary);
+  });
+}
 function openNewTrip() {
   const last = S.trips[0];
   const body = `<form class="form" id="nForm" autocomplete="off">
     <label class="field"><span>旅行名稱</span><input name="name" placeholder="例如：Japan 2027 春"></label>
-    <label class="field"><span>主要目的地（決定封面照片）</span><select name="emoji">${emojiOptions('✈️')}</select></label>
-    <div class="field cover-box"><div class="cover-prev"><span>載入照片中…</span></div><p class="hint" style="margin:6px 0 0">建立後可在旅行設定上傳照片或用 AI 生成封面。</p></div>
+    <label class="field"><span>主要目的地</span><input name="destination" maxlength="100" placeholder="輸入城市，例如：京都"></label>
+    <p class="hint">手填地點會存成第一個城市區段，可在旅行設定調整日期或新增城市。</p>
+    <label class="field"><span>國家／主題與預設封面</span><select name="emoji">${emojiOptions('✈️')}</select></label>
+    <div class="field cover-box">
+      <div class="cover-prev"><span>載入照片中…</span></div>
+      <label class="new-cover-toggle"><input type="checkbox" name="ai_cover"> ${ic('spark')} AI 生成封面</label>
+      <div class="cover-ai" id="nAI" hidden>
+        <label>畫面偏好（選填）<textarea name="scene" rows="2" maxlength="350" placeholder="例如：傍晚的老街，遠方有雪山"></textarea></label>
+        <p class="hint">以下文字會送交 OpenAI 搜尋與生圖，請勿填寫個資。每次生成可能收費。旅行會先建立，預覽後再決定是否使用。</p>
+        <div id="nSummary" style="overflow-wrap:anywhere"></div>
+      </div>
+    </div>
     ${extraPicker('✈️', [])}
     <datalist id="emoList3">${EMOJIS.map(e => `<option value="${e}">`).join('')}</datalist>
     <div class="row2"><label class="field"><span>出發</span><input type="date" name="start_date"></label><label class="field"><span>回程</span><input type="date" name="end_date"></label></div>
@@ -3260,15 +3295,57 @@ function openNewTrip() {
     showCoverPreview(cbox, '✈️', null);
     form.querySelector('[name=emoji]').addEventListener('change', e => { syncExtraMain(form); showCoverPreview(cbox, e.target.value, null); });
     form.querySelector('[name=start_date]').addEventListener('change', e => { const en = form.querySelector('[name=end_date]'); if (!en.value || en.value < e.target.value) en.value = e.target.value; });
-    $('#nGo', sh).onclick = async () => {
+    const go = $('#nGo', sh), ai = $('[name=ai_cover]', form);
+    function updateAI() {
+      $('#nAI', form).hidden = !ai.checked;
+      $('#nSummary', form).textContent = ai.checked ? newCoverSummary(form) : '';
+      go.textContent = ai.checked ? '建立並生成封面' : '建立';
+    }
+    form.addEventListener('input', updateAI);
+    form.addEventListener('change', updateAI);
+    form.onsubmit = e => e.preventDefault();
+    go.onclick = async () => {
+      if (go.disabled) return;
       const d = { name: fv(form, 'name'), emoji: fv(form, 'emoji'), extra_emoji: extraValue(form), start_date: fv(form, 'start_date'), end_date: fv(form, 'end_date'),
         base_currency: fv(form, 'base_currency'), alt_currency: fv(form, 'alt_currency'), budget_total: fv(form, 'budget_total'),
         categories: fv(form, 'categories').split(/[,，、]/).map(s => s.trim()).filter(Boolean), copy_checklist_from: fv(form, 'copy_checklist_from') };
       if (!d.name || !d.start_date || !d.end_date) { toast('請填寫名稱與日期', 'err'); return; }
-      const b = await call('apiCreateTrip', d);
-      closeSheet(); S.view = 'plan'; openBundle(b);
-      S.trips = await api('apiListTrips').catch(() => S.trips);
-      toast('旅行已建立。可以到設定加上城市與當地貨幣。');
+      if (d.end_date < d.start_date) { toast('回程不能早於出發日', 'err'); return; }
+      const destination = fv(form, 'destination');
+      if (destination.startsWith('=')) { toast('地點不能以等號開頭', 'err'); return; }
+      if (ai.checked && !destination && d.emoji === '✈️') { toast('請輸入主要目的地或選擇國家／主題', 'err'); return; }
+      const summary = ai.checked ? newCoverSummary(form) : '';
+      go.disabled = true;
+      go.textContent = '建立中…';
+      form.inert = true;
+      let b;
+      try { b = await call('apiCreateTrip', d); }
+      catch (_) { form.inert = false; go.disabled = false; updateAI(); return; }
+      let warning = '';
+      if (destination) {
+        try {
+          const result = await call('apiSave', 'Legs', { trip_id: b.trip.id, name: destination, emoji: '📍',
+            start_date: d.start_date, end_date: d.end_date, currency: '', sort: 1 });
+          b.legs.push(result.record);
+        } catch (_) { warning = '旅行已建立，請到旅行設定確認主要目的地是否已儲存。'; }
+      }
+      S.trips = [b.trip, ...S.trips.filter(t => t.id !== b.trip.id)].sort((x,y) => y.start_date.localeCompare(x.start_date));
+      Cache.set('trips', S.trips);
+      if (!sh.isConnected) {
+        if (!S.b) render();
+        toast(warning || (summary ? '旅行已建立，未生成 AI 封面。' : '旅行已建立'));
+        return;
+      }
+      closeSheet();
+      S.view = 'plan';
+      openBundle(b);
+      if (summary) openNewCover(b, summary, warning);
+      else toast(warning || '旅行已建立', warning ? 'err' : 'info');
+      const trips = await api('apiListTrips').catch(() => null);
+      if (trips && S.b && S.b.trip.id === b.trip.id && !S.b.trip.cover_file_id) {
+        S.trips = trips;
+        Cache.set('trips', trips);
+      }
     };
   });
 }
