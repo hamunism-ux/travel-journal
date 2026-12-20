@@ -130,6 +130,8 @@ main { padding: 0 0 calc(var(--nav-h) + 76px); max-width: 1080px; margin: 0 auto
 .trip-card .city-path { min-width: 0; overflow-wrap: anywhere; }
 .trip-card .city-next { display: inline-block; max-width: 100%; }
 .trip-card .city-next::before { content: "→"; margin: 0 6px; color: var(--muted); font-weight: 400; }
+.home .trip-card[hidden], .home .trip-divider[hidden] { display: none; }
+.tw-filter { display: block; margin: -6px 0 12px auto; padding: 7px 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; color: var(--accent); font-weight: 600; }
 .home .trip-divider { border: 0; border-top: 1px dashed var(--faint); margin: 18px 4px; opacity: .8; }
 .trip-card.compact { margin-bottom: 10px; }
 .trip-card.compact .info { padding-block: 10px; gap: 3px; }
@@ -579,7 +581,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-21 #45';
+const APP_VERSION = '2026-12-21 #46';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -1465,7 +1467,7 @@ async function goHome() {
 function render() {
   window.__booted = true;
   const app = $('#app');
-  if (!S.b) { app.innerHTML = homeHtml(); paintSync(); return; }
+  if (!S.b) { app.innerHTML = homeHtml(); applyTripFilter(); paintSync(); return; }
   setTimeout(paintSync, 0);
   const t = S.b.trip;
   const tabs = [['plan', 'route', '行程'], ['tickets', 'ticket', '票券'], ['photos', 'photo', '相簿'], ['money', 'wallet', '花費'], ['list', 'list', '清單']];
@@ -2285,6 +2287,7 @@ async function loadCardRoutes() {
     if (!card) return;
     const line = $('.city-line', card);
     line.innerHTML = routeMarkup(cities, line.dataset.kind);
+    if (hideTaiwan && cardRoutes.has(id)) applyTripFilter();
   };
   async function worker() {
     while (!S.b) {
@@ -2329,12 +2332,45 @@ function tripDates(t) {
     `<span class="year">${esc(a.slice(0,4))}</span><span>${md(a)}${end}</span>`;
   return `<div class="dates">${range}${b ? '<span class="duration">' + (diffDays(a,b) + 1) + ' 天</span>' : ''}</div>`;
 }
+// 僅篩選首頁卡片，保留完整行程、地圖與封面分配。
+let hideTaiwan = store.get('hideTaiwan') === '1';
+const twPlaces = new Set(('台灣 台北 新北 基隆 桃園 新竹 苗栗 台中 彰化 南投 雲林 嘉義 台南 高雄 屏東 宜蘭 花蓮 台東 澎湖 金門 連江 馬祖 墾丁 taiwan taipei keelung taoyuan hsinchu miaoli taichung changhua nantou yunlin chiayi tainan kaohsiung pingtung yilan hualien taitung penghu kinmen lienchiang matsu kenting').split(' ').concat(['new taipei']));
+function isTaiwanTrip(t, cities) {
+  if (t.emoji === '🇹🇼') return true;
+  // 其他國家是主要目的地時，不能因為從台灣出發就隱藏。
+  if (t.emoji && /^[🇦-🇿]{2}$/u.test(t.emoji)) return false;
+  const norm = v => String(v || '').trim().toLowerCase().replace(/臺/g, '台');
+  const title = norm(t.name);
+  if (/台灣|\btaiwan\b/.test(title)) return true;
+  const place = v => twPlaces.has(norm(v).replace(/(?:縣|市| city| county)$/, ''));
+  return cities && cities.length ? cities.every(c => place(c.name)) : place(title);
+}
+function applyTripFilter() {
+  const button = $('[data-act="toggle-taiwan"]');
+  if (!button) return;
+  button.textContent = hideTaiwan ? '顯示台灣旅行' : '隱藏台灣旅行';
+  const trips = new Map(S.trips.map(t => [t.id, t]));
+  let previous = '', count = 0;
+  for (const card of $$('.home .trip-card')) {
+    const id = card.dataset.id, t = trips.get(id);
+    if (!t) continue;
+    card.hidden = hideTaiwan && isTaiwanTrip(t, cardRoutes.get(id));
+    const kind = tripKind(t);
+    const rule = card.previousElementSibling;
+    if (rule && rule.classList.contains('trip-divider')) rule.hidden = card.hidden || !previous || !kind || previous === kind;
+    if (!card.hidden) { previous = kind; count++; }
+  }
+  $('#twEmpty').hidden = count > 0;
+}
+function toggleTaiwan() {
+  hideTaiwan = !hideTaiwan;
+  store.set('hideTaiwan', hideTaiwan ? '1' : '0');
+  applyTripFilter();
+}
 function homeHtml() {
   const list = S.trips.map((t, i) => {
     const kind = tripKind(t);
-    const previous = i ? tripKind(S.trips[i - 1]) : '';
-    const divider = previous && kind && previous !== kind
-      ? '<hr class="trip-divider">' : '';
+    const divider = i ? '<hr class="trip-divider" hidden>' : '';
     const badge = kind === 'on' || kind === 'up' ? `<span class="state ${kind}">${esc(tripState(t))}</span>` : '';
     return `${divider}<button class="trip-card ${kind}${kind === 'done' ? ' compact' : ''}" data-act="open-trip" data-id="${esc(t.id)}">
       <div class="cover">${ic('plane')}<img alt=""></div>
@@ -2348,6 +2384,7 @@ function homeHtml() {
   return `<div class="home">
     <div class="home-head"><h1>Travel Journal</h1><span class="busy-dot"></span>${themeSeg()}</div>
     <button class="sync-pill home-sync" data-act="connect" hidden></button>
+    ${S.trips.length ? '<button type="button" class="tw-filter" data-act="toggle-taiwan"></button><p id="twEmpty" class="muted" hidden>台灣旅行已隱藏，目前沒有其他旅行。</p>' : ''}
     ${list || '<div class="empty">還沒有旅行。按下面的按鈕開始規劃第一趟。</div>'}
     <button class="btn primary" style="width:100%;height:50px;margin-top:6px" data-act="new-trip">${ic('plus')}規劃新旅行</button>
     ${mapHtml()}
@@ -3469,6 +3506,7 @@ const ACT = {
   'sw-update': () => { if (window.__swWaiting) window.__swWaiting.postMessage('skipWaiting'); else location.reload(); },
   home: goHome,
   'open-trip': el => openTrip(el.dataset.id),
+  'toggle-taiwan': toggleTaiwan,
   'new-trip': openNewTrip,
   tab: el => { S.view = el.dataset.v; store.set('view', S.view); renderMain(); window.scrollTo(0, 0); if (S.view === 'plan') requestAnimationFrame(scrollToToday); },
   refresh: async () => { try { await flushOutbox(); } catch (e) {} const b = await call('apiGetTrip', S.b.trip.id); S.b = b; reindex(); Cache.set('bundle:' + b.trip.id, b); renderMain(true); toast('已更新'); },
