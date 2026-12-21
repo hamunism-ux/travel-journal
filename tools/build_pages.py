@@ -26,6 +26,8 @@ if 'rel="manifest"' not in html:
     k = html.index('<title>')
     html = html[:k] + HEAD + html[k:]
 (out / 'index.html').write_text(html, encoding='utf-8')
+# 舊版離線快取只攔截已存的路徑，另外提供未預先快取的更新入口。
+(out / 'latest.html').write_text(html, encoding='utf-8')
 for f in ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']:
     shutil.copy(ROOT / 'pages' / f, out / f)
 h = hashlib.sha1()

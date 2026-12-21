@@ -599,7 +599,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-21 #49';
+const APP_VERSION = '2026-12-21 #50';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -2421,7 +2421,7 @@ function homeHtml() {
     ${list || '<div class="empty">還沒有旅行。按下面的按鈕開始規劃第一趟。</div>'}
     <button class="btn primary" style="width:100%;height:50px;margin-top:6px" data-act="new-trip">${ic('plus')}規劃新旅行</button>
     ${mapHtml()}
-    <p class="ver">版本 ${APP_VERSION}　·　<button class="link-btn" data-act="connect">${HAS_GAS ? '📱 手機版' : '連線與同步'}</button>　·　<button type="button" class="link-btn" data-act="dev-note">開發筆記</button></p>
+    <p class="ver">版本 ${APP_VERSION}　·　<button class="link-btn" data-act="connect">${HAS_GAS ? '📱 手機版' : '連線與同步'}</button>${HAS_GAS ? '' : '　·　<a class="link-btn" href="./latest.html">檢查更新</a>'}　·　<button type="button" class="link-btn" data-act="dev-note">開發筆記</button></p>
   </div>`;
 }
 
@@ -3585,7 +3585,7 @@ async function openConnect() {
 /** 手機版：App 外殼存在手機裡（service worker），有新版時提示 */
 function registerSW() {
   if (HAS_GAS || !('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost')) return;
-  navigator.serviceWorker.register('./sw.js').then(reg => {
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
     const ask = w => { window.__swWaiting = w; toast('Travel Journal 有新版本 <button class="btn sm" data-act="sw-update">更新</button>', '', true); };
     if (reg.waiting && navigator.serviceWorker.controller) ask(reg.waiting);
     reg.addEventListener('updatefound', () => {
