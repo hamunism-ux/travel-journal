@@ -145,7 +145,7 @@ main { padding: 0 0 calc(var(--nav-h) + 76px); max-width: 1080px; margin: 0 auto
 .trip-card .state { margin-left: auto; flex: none; }
 .trip-card .dates { font-size: 18px; line-height: 1.3; font-weight: 700; font-variant-numeric: tabular-nums; }
 .trip-card .dates span { white-space: nowrap; }
-.trip-card .dates .year, .trip-card .duration { font-size: 13px; color: var(--muted); font-weight: 500; }
+.trip-card .duration { font-size: 13px; color: var(--muted); font-weight: 500; }
 .trip-card .duration { border-left: 1px solid var(--line); padding-left: 9px; }
 .trip-card .city-line { display: flex; align-items: flex-start; gap: 5px; color: var(--accent); font-size: 14px; font-weight: 600; line-height: 1.5; }
 .trip-card .city-line:empty { display: none; }
@@ -612,7 +612,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-21 #56';
+const APP_VERSION = '2026-12-21 #57';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -2667,12 +2667,12 @@ function tripLength(t) {
   if (days <= 10) return { days, key: 'medium' };
   return { days, key: 'long' };
 }
-function tripDates(t, length = tripLength(t)) {
+function tripDates(t, length = tripLength(t), showYear = true) {
   const a = t.start_date, b = t.end_date;
   if (!a) return '';
   const cross = b && a.slice(0, 4) !== b.slice(0, 4);
   const end = !b || a === b ? '' : a.slice(0, 7) === b.slice(0, 7) ? '–' + Number(b.slice(8)) : ' – ' + md(b);
-  const range = cross ? `<span>${esc(a.slice(0,4))} ${md(a)} –</span><span>${esc(b.slice(0,4))} ${md(b)}</span>` :
+  const range = !showYear ? `<span>${md(a)}${end}</span>` : cross ? `<span>${esc(a.slice(0,4))} ${md(a)} –</span><span>${esc(b.slice(0,4))} ${md(b)}</span>` :
     `<span class="year">${esc(a.slice(0,4))}</span><span>${md(a)}${end}</span>`;
   return `<div class="dates">${range}${length ? '<span class="duration">' + length.days + homeText(' 天', length.days === 1 ? ' day' : ' days') + '</span>' : ''}</div>`;
 }
@@ -2734,7 +2734,7 @@ function homeHtml() {
       <div class="cover">${ic('plane')}<img alt=""></div>
       <div class="info">
         <div class="trip-heading"><h2>${esc(homeCity(t.name))}${isBriefTrip(t) ? `<span class="brief-mark">${homeText('簡記','Brief')}</span>` : ''}</h2>${badge}</div>
-        ${tripDates(t, length)}
+        ${tripDates(t, length, false)}
         <div class="city-line" data-kind="${kind}">${routeMarkup(cardRoutes.get(t.id), kind)}</div>
       </div></button>`;
   }).join('');
