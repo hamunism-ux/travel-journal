@@ -586,7 +586,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-21 #46';
+const APP_VERSION = '2026-12-21 #47';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -2400,7 +2400,7 @@ function homeHtml() {
     ${list || '<div class="empty">還沒有旅行。按下面的按鈕開始規劃第一趟。</div>'}
     <button class="btn primary" style="width:100%;height:50px;margin-top:6px" data-act="new-trip">${ic('plus')}規劃新旅行</button>
     ${mapHtml()}
-    <p class="ver">版本 ${APP_VERSION}　·　<button class="link-btn" data-act="connect">${HAS_GAS ? '📱 手機版' : '連線與同步'}</button></p>
+    <p class="ver">版本 ${APP_VERSION}　·　<button class="link-btn" data-act="connect">${HAS_GAS ? '📱 手機版' : '連線與同步'}</button>　·　<button type="button" class="link-btn" data-act="dev-note">開發筆記</button></p>
   </div>`;
 }
 
@@ -2750,7 +2750,7 @@ function linkify(s) {
  *  底部面板（sheet）
  * ========================================================= */
 function openSheet(title, bodyHtml, footHtml, onMount) {
-  closeSheet();
+  if (closeSheet() === false) return;
   const ov = document.createElement('div');
   ov.className = 'overlay'; ov.id = 'overlay';
   ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
@@ -2767,7 +2767,9 @@ function openSheet(title, bodyHtml, footHtml, onMount) {
   return sheet;
 }
 function closeSheet() {
-  const ov = $('#overlay'); if (ov) ov.remove();
+  const ov = $('#overlay');
+  if (ov && ov.allowNoteClose && !ov.allowNoteClose()) return false;
+  if (ov) ov.remove();
   if (!$('#viewer')) document.body.style.overflow = '';
 }
 function askConfirm(msg, okLabel, requireText) {
@@ -3312,6 +3314,72 @@ function openNewCover(b, summary, warning) {
     bindCoverAI($('.cover-box', sh), null, b.legs, b.trip.id, summary);
   });
 }
+/* 應用程式共用筆記：保留一列，不指定 trip_id 或 date，避免出現在任何旅行。
+ * apiSave 只更新傳入欄位，僅傳 id 和標題即可取得或初始化這一列。
+ * 使用固定文字前綴，讓試算表不會把等號開頭的內容解讀為公式。 */
+async function devNoteRecord(value) {
+  const row = { id: 'app_development_note_v1', title: '開發筆記' };
+  const prefix = '📝\n';
+  if (value !== undefined) row.notes = prefix + value;
+  const { record } = await api('apiSave', 'Days', row);
+  if (!record || record.id !== row.id || record.trip_id || record.date) throw new Error('筆記資料異常');
+  const text = String(record.notes || '');
+  return text.startsWith(prefix) ? text.slice(prefix.length) : text;
+}
+function openDevNote() {
+  const body = `<div class="form"><textarea id="devNote" rows="11" maxlength="48000" aria-label="開發筆記" placeholder="記下想新增的功能、遇到的問題或修改紀錄…" disabled></textarea></div>`;
+  const foot = '<span class="muted" role="status" id="devStatus" style="font-size:13px">讀取中…</span><span class="sp"></span><button class="btn primary" id="devSave" disabled>儲存</button>';
+  openSheet('開發筆記', body, foot, sh => {
+    const input = $('#devNote', sh), status = $('#devStatus', sh), save = $('#devSave', sh);
+    let original, saving = false;
+    const dirty = () => original !== undefined && input.value !== original;
+    sh.parentElement.allowNoteClose = () => !saving && (!dirty() || window.confirm('尚未儲存，要放棄這次修改嗎？'));
+    input.oninput = () => {
+      save.disabled = !dirty();
+      status.textContent = dirty() ? '尚未儲存' : '已與雲端同步';
+    };
+    async function loadNote() {
+      save.disabled = true;
+      status.textContent = '讀取中…';
+      try {
+        input.value = await devNoteRecord();
+        original = input.value;
+        input.disabled = false;
+        save.textContent = '儲存';
+        input.oninput();
+      } catch (_) {
+        status.textContent = '讀取失敗，請確認連線';
+        save.textContent = '重試';
+        save.disabled = false;
+      }
+    }
+    save.onclick = async () => {
+      if (saving) return;
+      if (original === undefined) return loadNote();
+      if (!dirty()) return;
+      saving = input.readOnly = save.disabled = true;
+      status.textContent = '儲存中…';
+      try {
+        const cloud = await devNoteRecord();
+        if (cloud !== original && cloud !== input.value &&
+            !window.confirm('雲端筆記已在別處更新。確定用目前文字覆蓋嗎？')) {
+          status.textContent = '未覆蓋雲端筆記';
+          return;
+        }
+        if (cloud !== input.value && await devNoteRecord(input.value) !== input.value) throw new Error();
+        original = input.value;
+        status.textContent = '已儲存至雲端';
+      } catch (_) {
+        status.textContent = '未能確認儲存，請重試';
+      } finally {
+        saving = input.readOnly = false;
+        save.disabled = !dirty();
+      }
+    };
+    loadNote();
+  });
+}
+
 function openNewTrip() {
   const last = S.trips[0];
   const body = `<form class="form" id="nForm" autocomplete="off">
@@ -3519,6 +3587,7 @@ const ACT = {
   home: goHome,
   'open-trip': el => openTrip(el.dataset.id),
   'trip-visibility': manageTrips,
+  'dev-note': openDevNote,
   'new-trip': openNewTrip,
   tab: el => { S.view = el.dataset.v; store.set('view', S.view); renderMain(); window.scrollTo(0, 0); if (S.view === 'plan') requestAnimationFrame(scrollToToday); },
   refresh: async () => { try { await flushOutbox(); } catch (e) {} const b = await call('apiGetTrip', S.b.trip.id); S.b = b; reindex(); Cache.set('bundle:' + b.trip.id, b); renderMain(true); toast('已更新'); },
