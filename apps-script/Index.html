@@ -160,7 +160,10 @@ main { padding: 0 0 calc(var(--nav-h) + 76px); max-width: 1080px; margin: 0 auto
 .visibility-row strong { overflow-wrap: anywhere; }
 .visibility-row .dates { display: flex; flex-wrap: wrap; gap: 2px 6px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .trip-filter { display: block; margin: -6px 0 12px auto; padding: 7px 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; color: var(--accent); font-weight: 600; }
-.home .trip-divider { border: 0; border-top: 1px dashed var(--faint); margin: 18px 4px; opacity: .8; }
+.home .trip-divider { margin: 18px 4px 14px; }
+.home .trip-divider hr { margin: 0; border: 0; border-top: 1px dashed var(--faint); opacity: .8; }
+.home .trip-year { margin: 10px 0 0; text-align: center; font-size: 17px; font-weight: 600; line-height: 1.35; letter-spacing: .06em; font-variant-numeric: tabular-nums; color: var(--muted); }
+.home .trip-year:empty { display: none; }
 .trip-card.compact { margin-bottom: 10px; }
 .trip-card.compact .info { padding-block: 10px; gap: 3px; }
 .trip-card.compact .cover svg { width: 22px; height: 22px; }
@@ -609,7 +612,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-21 #55';
+const APP_VERSION = '2026-12-21 #56';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -2683,16 +2686,20 @@ function applyTripFilter() {
   const button = $('[data-act="trip-visibility"]');
   if (!button) return;
   const trips = new Map(S.trips.map(t => [t.id, t]));
-  let previous = '', count = 0;
+  let previousYear = '', previousKind = '', count = 0;
   for (const card of $$('.home .trip-card')) {
     const id = card.dataset.id, t = trips.get(id);
     if (!t) continue;
     card.hidden = hiddenTripIds.has(id);
     // 只比較相鄰可見卡片，跨年旅行按出發年歸類。
-    const group = t.start_date ? t.start_date.slice(0, 4) + ':' + tripKind(t) : '';
+    const year = (t.start_date || '').slice(0, 4);
+    const kind = tripKind(t);
+    const newYear = year && year !== previousYear;
+    const newStatus = previousKind && kind && previousKind !== kind;
     const rule = card.previousElementSibling;
-    if (rule && rule.classList.contains('trip-divider')) rule.hidden = card.hidden || !previous || !group || previous === group;
-    if (!card.hidden) { previous = group; count++; }
+    rule.hidden = card.hidden || !(newYear || newStatus);
+    $('.trip-year', rule).textContent = !card.hidden && newYear ? year : '';
+    if (!card.hidden) { previousYear = year; previousKind = kind; count++; }
   }
   const hidden = trips.size - count;
   button.textContent = hidden ? homeText(`管理顯示（已隱藏 ${hidden} 趟）`, `Visibility (${hidden} hidden)`) : homeText('管理顯示', 'Visibility');
@@ -2718,10 +2725,10 @@ function manageTrips() {
   });
 }
 function homeHtml() {
-  const list = S.trips.map((t, i) => {
+  const list = S.trips.map(t => {
     const kind = tripKind(t);
     const length = tripLength(t);
-    const divider = i ? '<hr class="trip-divider" hidden>' : '';
+    const divider = '<div class="trip-divider" hidden><hr><h2 class="trip-year"></h2></div>';
     const badge = kind === 'on' || kind === 'up' ? `<span class="state ${kind}">${esc(tripState(t))}</span>` : '';
     return `${divider}<button class="trip-card ${kind}${kind === 'done' ? ' compact' : ''}" data-length="${length ? length.key : ''}" data-act="open-trip" data-id="${esc(t.id)}">
       <div class="cover">${ic('plane')}<img alt=""></div>
