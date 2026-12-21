@@ -609,7 +609,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-21 #54';
+const APP_VERSION = '2026-12-21 #55';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -2292,6 +2292,254 @@ function isCityLabel(label) {
   if (/返家|回家|返鄉|返乡|返國|返国|回國|回国|\b(?:return(?:ing)? home|back home|homecoming)\b/i.test(name)) return false;
   return !/(?:省|自治區|自治区|特別行政區|特别行政区| (?:province|prefecture|region|state))$/i.test(name);
 }
+// 只翻譯首頁已知地名，保留來源資料與自訂標題。
+const cityNames = new Map();
+function cityKey(value) {
+  return String(value || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ');
+}
+for (const row of `台北|Taipei|臺北
+新北|New Taipei|New Taipei City
+基隆|Keelung
+桃園|Taoyuan|桃园
+新竹|Hsinchu
+苗栗|Miaoli
+台中|Taichung|臺中
+彰化|Changhua
+南投|Nantou
+雲林|Yunlin|云林
+嘉義|Chiayi|嘉义
+台南|Tainan|臺南
+高雄|Kaohsiung
+屏東|Pingtung|屏东
+宜蘭|Yilan|宜兰
+花蓮|Hualien|花莲
+台東|Taitung|臺東|台东
+澎湖|Penghu
+金門|Kinmen|金门
+馬祖|Matsu|马祖
+墾丁|Kenting|垦丁
+九份|Jiufen
+上海|Shanghai
+北京|Beijing|Peking
+天津|Tianjin
+重慶|Chongqing|重庆
+南京|Nanjing
+蘇州|Suzhou|苏州
+無錫|Wuxi|无锡
+常州|Changzhou
+南通|Nantong
+揚州|Yangzhou|扬州
+鎮江|Zhenjiang|镇江
+杭州|Hangzhou
+寧波|Ningbo|宁波
+奉化|Fenghua
+紹興|Shaoxing|绍兴
+嘉興|Jiaxing|嘉兴
+湖州|Huzhou
+舟山|Zhoushan
+溫州|Wenzhou|温州
+義烏|Yiwu|义乌
+合肥|Hefei
+黃山|Huangshan|黄山
+福州|Fuzhou
+廈門|Xiamen|厦门
+泉州|Quanzhou
+廣州|Guangzhou|广州
+深圳|Shenzhen
+珠海|Zhuhai
+東莞|Dongguan|东莞
+佛山|Foshan
+汕頭|Shantou|汕头
+香港|Hong Kong|Hongkong
+澳門|Macau|Macao|澳门
+海口|Haikou
+三亞|Sanya|三亚
+南寧|Nanning|南宁
+桂林|Guilin
+陽朔|Yangshuo|阳朔
+武漢|Wuhan|武汉
+長沙|Changsha|长沙
+張家界|Zhangjiajie|张家界
+南昌|Nanchang
+景德鎮|Jingdezhen|景德镇
+成都|Chengdu
+昆明|Kunming
+大理|Dali
+麗江|Lijiang|丽江
+貴陽|Guiyang|贵阳
+西安|Xi'an|Xian|Xi’an
+洛陽|Luoyang|洛阳
+鄭州|Zhengzhou|郑州
+青島|Qingdao|青岛
+濟南|Jinan|济南
+煙台|Yantai|烟台
+大連|Dalian|大连
+瀋陽|Shenyang|沈阳
+長春|Changchun|长春
+哈爾濱|Harbin|哈尔滨
+烏魯木齊|Urumqi|乌鲁木齐|Ürümqi
+拉薩|Lhasa|拉萨
+蘭州|Lanzhou|兰州
+東京|Tokyo|东京
+大阪|Osaka
+京都|Kyoto
+奈良|Nara
+神戶|Kobe|神戸|神户
+和歌山|Wakayama
+名古屋|Nagoya
+橫濱|Yokohama|横浜|横滨
+鎌倉|Kamakura|镰仓
+箱根|Hakone
+日光|Nikko
+富士山|Mount Fuji|Mt. Fuji|Mt Fuji
+河口湖|Lake Kawaguchi|Kawaguchiko
+輕井澤|Karuizawa|軽井沢|轻井泽
+金澤|Kanazawa|金沢|金泽
+高山|Takayama
+長野|Nagano|长野
+札幌|Sapporo
+小樽|Otaru
+函館|Hakodate|函馆
+旭川|Asahikawa
+富良野|Furano
+仙台|Sendai
+青森|Aomori
+廣島|Hiroshima|広島|广岛
+岡山|Okayama|冈山
+高松|Takamatsu
+福岡|Fukuoka|福冈
+長崎|Nagasaki|长崎
+熊本|Kumamoto
+鹿兒島|Kagoshima|鹿児島|鹿儿岛
+沖繩|Okinawa|沖縄|冲绳
+那霸|Naha|那覇
+首爾|Seoul|首尔|서울
+釜山|Busan|Pusan|부산
+仁川|Incheon|인천
+濟州|Jeju|济州|Jeju City|제주
+大邱|Daegu
+慶州|Gyeongju|庆州
+新加坡|Singapore
+吉隆坡|Kuala Lumpur
+檳城|Penang|槟城
+麻六甲|Malacca|Melaka|馬六甲
+曼谷|Bangkok
+清邁|Chiang Mai|清迈
+普吉島|Phuket|普吉岛
+芭達雅|Pattaya|芭提雅
+河內|Hanoi|Hà Nội|河内
+胡志明市|Ho Chi Minh City|Ho Chi Minh|Saigon
+峴港|Da Nang|Danang|岘港
+會安|Hoi An|会安
+雅加達|Jakarta|雅加达
+峇里島|Bali|巴厘島|巴厘岛
+馬尼拉|Manila|马尼拉
+宿霧|Cebu|宿务
+暹粒|Siem Reap
+金邊|Phnom Penh|金边
+新德里|New Delhi
+德里|Delhi
+孟買|Mumbai|孟买
+杜拜|Dubai|迪拜
+阿布達比|Abu Dhabi|阿布扎比
+伊斯坦堡|Istanbul|İstanbul|伊斯坦布尔
+紐約|New York|New York City|NYC|纽约
+芝加哥|Chicago
+拉斯維加斯|Las Vegas|拉斯维加斯
+舊金山|San Francisco|旧金山|三藩市
+洛杉磯|Los Angeles|洛杉矶
+聖地牙哥|San Diego|圣迭戈
+西雅圖|Seattle|西雅图
+波士頓|Boston|波士顿
+華盛頓特區|Washington DC|Washington D.C.|華盛頓|华盛顿
+費城|Philadelphia|费城
+邁阿密|Miami|迈阿密
+奧蘭多|Orlando|奥兰多
+休士頓|Houston|休斯敦
+達拉斯|Dallas|达拉斯
+奧斯汀|Austin|奥斯汀
+丹佛|Denver
+鳳凰城|Phoenix|凤凰城
+鹽湖城|Salt Lake City|盐湖城
+檀香山|Honolulu
+溫哥華|Vancouver|温哥华
+多倫多|Toronto|多伦多
+蒙特婁|Montreal|Montréal|蒙特利尔
+卡加利|Calgary
+墨西哥城|Mexico City
+羅馬|Rome|Roma|罗马
+佛羅倫斯|Florence|Firenze|佛罗伦萨|佛羅倫薩
+米蘭|Milan|Milano|米兰
+威尼斯|Venice|Venezia
+比薩|Pisa|比萨
+拿坡里|Naples|Napoli|那不勒斯
+維洛納|Verona|维罗纳
+波隆那|Bologna|博洛尼亞
+西恩納|Siena|錫耶納
+杜林|Turin|Torino
+梵蒂岡|Vatican City|Vatican|梵蒂冈
+倫敦|London|伦敦
+愛丁堡|Edinburgh|爱丁堡
+曼徹斯特|Manchester|曼彻斯特
+牛津|Oxford
+劍橋|Cambridge|剑桥
+巴黎|Paris
+里昂|Lyon
+尼斯|Nice
+馬賽|Marseille|马赛
+柏林|Berlin
+慕尼黑|Munich|München
+法蘭克福|Frankfurt|法兰克福
+漢堡|Hamburg|汉堡
+科隆|Cologne|Köln
+阿姆斯特丹|Amsterdam
+布魯塞爾|Brussels|Bruxelles|布鲁塞尔
+馬德里|Madrid|马德里
+巴塞隆納|Barcelona|巴塞罗那
+里斯本|Lisbon|Lisboa
+波多|Porto
+蘇黎世|Zurich|Zürich|苏黎世
+日內瓦|Geneva|Genève|日内瓦
+琉森|Lucerne|Luzern
+茵特拉肯|Interlaken|因特拉肯
+維也納|Vienna|Wien|维也纳
+薩爾斯堡|Salzburg|萨尔茨堡
+布拉格|Prague|Praha
+布達佩斯|Budapest|布达佩斯
+雅典|Athens
+哥本哈根|Copenhagen
+奧斯陸|Oslo|奥斯陆
+卑爾根|Bergen|卑尔根
+特羅姆瑟|Tromsø|Tromso
+斯德哥爾摩|Stockholm|斯德哥尔摩
+赫爾辛基|Helsinki|赫尔辛基
+雷克雅維克|Reykjavik|Reykjavík
+雪梨|Sydney|悉尼
+墨爾本|Melbourne|墨尔本
+布里斯本|Brisbane|布里斯班
+伯斯|Perth|珀斯
+奧克蘭|Auckland|奥克兰
+皇后鎮|Queenstown|皇后镇
+開羅|Cairo|开罗
+開普敦|Cape Town|开普敦`.split('\n')) {
+  const [zh, en, ...aliases] = row.split('|');
+  const pair = { zh, en };
+  for (const name of [zh, en, ...aliases]) cityNames.set(cityKey(name), pair);
+}
+function cityPair(value) {
+  const key = cityKey(value);
+  return cityNames.get(key) || cityNames.get(key.replace(/市$/, ''));
+}
+function homeCity(value) {
+  const pair = cityPair(value);
+  return pair ? homeText(pair.zh, pair.en) : value;
+}
+function pinTrips(p) {
+  return p.trips.map(tag => {
+    const year = tag.slice(-6);
+    return /^（\d{4}）$/.test(year) ? homeCity(tag.slice(0, -6)) + year : homeCity(tag);
+  }).join(homeText('、', ', '));
+}
 function drawPins(pins) {
   const g = $('#pins'); if (!g) return;
   pins = pins.filter(showCityPin);
@@ -2299,7 +2547,7 @@ function drawPins(pins) {
   const homeSvg = HOMES.map((h, k) => {
     const [x, y] = projectNE(h.lng, h.lat);
     const dx = k === 0 ? 16 : -16, dy = k === 0 ? 8 : -10;
-    return `<g class="home-pin"><title>${homeText("家：", "Home: ")}${esc(h.name)}</title>
+    return `<g class="home-pin"><title>${homeText("家：", "Home: ")}${esc(homeCity(h.name))}</title>
       <line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + dx).toFixed(1)}" y2="${(y + dy).toFixed(1)}"/>
       <circle class="dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/>
       <g transform="translate(${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)}) scale(1.35)"><circle r="11"/>
@@ -2307,13 +2555,13 @@ function drawPins(pins) {
   }).join('');
   g.innerHTML = pins.slice().sort((a, b) => b.lat - a.lat).map(p => {
     const [x, y] = projectNE(p.lng, p.lat);
-    return `<g class="pin" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(2)"><title>${esc(p.name)}：${esc(p.trips.join('、'))}</title>
+    return `<g class="pin" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(2)"><title>${esc(homeCity(p.name))}：${esc(pinTrips(p))}</title>
       <ellipse cx="0" cy="0" rx="5" ry="2" class="pin-shadow"/>
       <path d="M0 0C-3-6-9-11-9-17a9 9 0 1 1 18 0c0 6-6 11-9 17z" class="pin-head"/><circle cy="-17" r="3.4" fill="#fff"/></g>`;
   }).join('') + homeSvg;
   const fl = $('#fpList'); if (!fl) return;
-  fl.innerHTML = HOMES.map(h => `<span class="fp-chip home" title="${homeText('家', 'Home')}">${ic('home')}${esc(h.name)}</span>`).join('') +
-    (pins.length ? pins.map(p => `<span class="fp-chip" title="${esc(p.trips.join('、'))}">${esc(p.name)}</span>`).join('')
+  fl.innerHTML = HOMES.map(h => `<span class="fp-chip home" title="${homeText('家', 'Home')}">${ic('home')}${esc(homeCity(h.name))}</span>`).join('') +
+    (pins.length ? pins.map(p => `<span class="fp-chip" title="${esc(pinTrips(p))}">${esc(homeCity(p.name))}</span>`).join('')
     : HOMES.length ? '' : `<span class="muted" style="font-size:13px">${homeText("出發後，旅行裡的城市會自動標在地圖上。", "Cities appear here once your trip starts.")}</span>`);
 }
 
@@ -2335,7 +2583,8 @@ function cardCities(b) {
   const legs = (b.legs || []).slice().sort((a,b) => String(a.start_date || '9999').localeCompare(String(b.start_date || '9999')));
   for (const leg of legs) {
     const name = String(leg.name || '').split(',')[0].split('，')[0].trim();
-    const key = name.toLowerCase();
+    const pair = cityPair(name);
+    const key = pair ? pair.en : cityKey(name);
     if (!isCityLabel(name) || seen.has(key)) continue;
     seen.add(key);
     cities.push({ name, date: leg.start_date || '' });
@@ -2348,7 +2597,7 @@ function routeMarkup(cities, kind) {
   const planned = kind === 'up' ? homeText('預計 ', 'Planned · ') : '';
   const path = cities.map((c, i) => {
     const later = kind === 'on' && c.date > td;
-    return `<span class="${i ? 'city-next' : 'city-first'}">${later ? homeText('預計 ', 'Planned · ') : ''}${esc(c.name)}</span>`;
+    return `<span class="${i ? 'city-next' : 'city-first'}">${later ? homeText('預計 ', 'Planned · ') : ''}${esc(homeCity(c.name))}</span>`;
   }).join('');
   return ic('pin') + '<span class="city-path">' + planned + path + '</span>';
 }
@@ -2452,7 +2701,7 @@ function applyTripFilter() {
 function manageTrips() {
   const rows = S.trips.map(t => `<label class="visibility-row">
     <input type="checkbox" value="${esc(t.id)}" ${hiddenTripIds.has(t.id) ? 'checked' : ''}>
-    <span><strong>${esc(t.name)}</strong>${tripDates(t)}</span></label>`).join('');
+    <span><strong>${esc(homeCity(t.name))}</strong>${tripDates(t)}</span></label>`).join('');
   const body = `<p class="visibility-note">${homeText("勾選要從首頁隱藏的旅行。取消勾選即可恢復，設定只套用在這台裝置。", "Check trips to hide them on this device. Uncheck to show them again.")}</p>${rows}`;
   const foot = `<button class="btn ghost" id="showAllTrips">${homeText("全部顯示", "Show all")}</button><span class="sp"></span><button class="btn primary" id="saveVisibility">${homeText("套用", "Apply")}</button>`;
   openSheet(homeText("管理顯示", "Trip visibility"), body, foot, sh => {
@@ -2477,7 +2726,7 @@ function homeHtml() {
     return `${divider}<button class="trip-card ${kind}${kind === 'done' ? ' compact' : ''}" data-length="${length ? length.key : ''}" data-act="open-trip" data-id="${esc(t.id)}">
       <div class="cover">${ic('plane')}<img alt=""></div>
       <div class="info">
-        <div class="trip-heading"><h2>${esc(t.name)}${isBriefTrip(t) ? `<span class="brief-mark">${homeText('簡記','Brief')}</span>` : ''}</h2>${badge}</div>
+        <div class="trip-heading"><h2>${esc(homeCity(t.name))}${isBriefTrip(t) ? `<span class="brief-mark">${homeText('簡記','Brief')}</span>` : ''}</h2>${badge}</div>
         ${tripDates(t, length)}
         <div class="city-line" data-kind="${kind}">${routeMarkup(cardRoutes.get(t.id), kind)}</div>
       </div></button>`;
@@ -3509,7 +3758,7 @@ function openNewTrip() {
     <p class="hint">${homeText("花費照實際付的當地貨幣記，會自動換算成預算幣別。", "Expenses in local currencies are converted to your budget currency.")}</p>
     <label class="field"><span>${homeText("總預算（選填）", "Total budget (optional)")}</span><input name="budget_total" inputmode="decimal"></label>
     <label class="field"><span>${homeText("預算類別（用逗號分隔，之後可在設定裡改）", "Budget categories (comma-separated)")}</span><input name="categories" value="${homeText('食, 衣, 住, 行, 育樂, 其他', 'Food, Clothing, Accommodation, Transport, Leisure, Other')}"></label>
-    ${S.trips.length ? `<label class="field"><span>${homeText("行前清單", "Checklist")}</span><select name="copy_checklist_from"><option value="">${homeText("從空白開始", "Start from scratch")}</option>${S.trips.map(t => `<option value="${esc(t.id)}">${homeText("沿用「", "Copy from “")}${esc(t.name)}${homeText("」的清單", "”")}</option>`).join('')}</select></label>` : ''}
+    ${S.trips.length ? `<label class="field"><span>${homeText("行前清單", "Checklist")}</span><select name="copy_checklist_from"><option value="">${homeText("從空白開始", "Start from scratch")}</option>${S.trips.map(t => `<option value="${esc(t.id)}">${homeText("沿用「", "Copy from “")}${esc(homeCity(t.name))}${homeText("」的清單", "”")}</option>`).join('')}</select></label>` : ''}
   </form>`;
   openSheet(homeText("規劃新旅行", "Plan a trip"), body, `<span class="sp"></span><button class="btn primary" id="nGo">${homeText("建立", "Create")}</button>`, sh => {
     const form = $('#nForm', sh);
