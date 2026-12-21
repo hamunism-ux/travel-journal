@@ -154,6 +154,13 @@ main { padding: 0 0 calc(var(--nav-h) + 76px); max-width: 1080px; margin: 0 auto
 .trip-card .city-next { display: inline-block; max-width: 100%; }
 .trip-card .city-next::before { content: "→"; margin: 0 6px; color: var(--muted); font-weight: 400; }
 .home .trip-card[hidden], .home .trip-divider[hidden] { display: none; }
+.trip-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.trip-filters button { min-height: 54px; padding: 5px 1px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 600; }
+.trip-filters small { display: block; font-size: 11px; font-weight: 400; }
+.trip-filters button[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+.filter-tools { display: flex; gap: 8px; align-items: center; min-height: 40px; font-size: 13px; flex-wrap: wrap; }
+.filter-tools span { margin-right: auto; color: var(--muted); }
+.visibility-row[hidden], .filter-tools [hidden] { display: none; }
 .visibility-note { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
 .visibility-row { display: flex; align-items: center; gap: 12px; padding: 12px 2px; cursor: pointer; border-bottom: 1px solid var(--line); }
 .visibility-row input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
@@ -612,7 +619,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-21 #57';
+const APP_VERSION = '2026-12-21 #58';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -2617,7 +2624,11 @@ async function loadCardRoutes() {
     const card = $$('.trip-card').find(el => el.dataset.id === id);
     if (!card) return;
     const line = $('.city-line', card);
+    if (cardRoutes.has(id)) pendingCityLists.delete(id); else pendingCityLists.set(id, cities);
     line.innerHTML = routeMarkup(cities, line.dataset.kind);
+    if (homeFilters.has('taiwan')) applyTripFilter();
+    const sheet = $('#overlay .sheet');
+    if (sheet && sheet.refreshTripFilters) sheet.refreshTripFilters();
   };
   async function worker() {
     while (!S.b) {
@@ -2682,6 +2693,30 @@ try {
   const ids = JSON.parse(store.get('hiddenTripIds') || '[]');
   if (Array.isArray(ids)) hiddenTripIds = new Set(ids.filter(id => typeof id === 'string'));
 } catch (_) {}
+const filterKeys = ['short', 'medium', 'long', 'taiwan'];
+const pendingCityLists = new Map();
+let homeFilters = new Set();
+try {
+  const saved = JSON.parse(store.get('tripFilters') || '[]');
+  if (Array.isArray(saved)) homeFilters = new Set(filterKeys.filter(k => saved.includes(k)));
+} catch (_) {}
+const taiwanCities = new Set('台北 新北 基隆 桃園 新竹 苗栗 台中 彰化 南投 雲林 嘉義 台南 高雄 屏東 宜蘭 花蓮 台東 澎湖 金門 馬祖 墾丁 九份'.split(' '));
+function taiwanPlace(name) {
+  const key = cityKey(name).replace(/[縣县]$/, '').replace(/ (?:city|county)$/, '');
+  const pair = cityPair(key);
+  return /台灣|臺灣|台湾|臺湾|\btaiwan\b/.test(key) || !!(pair && taiwanCities.has(pair.zh));
+}
+function matchesTrip(t, filters) {
+  if (!filters.size) return true;
+  const tw = filters.has('taiwan');
+  const length = tripLength(t);
+  if (filters.size > Number(tw) && (!length || !filters.has(length.key))) return false;
+  if (!tw) return true;
+  if (t.emoji === '🇹🇼' || extraEmojis(t).includes('🇹🇼') || taiwanPlace(t.name)) return true;
+  // 有明確的其他國家時，不因起點或回程在台灣而列入。
+  if (/^[🇦-🇿]{2}$/u.test(t.emoji || '')) return false;
+  return (cardRoutes.get(t.id) || pendingCityLists.get(t.id) || []).some(c => taiwanPlace(c.name));
+}
 function applyTripFilter() {
   const button = $('[data-act="trip-visibility"]');
   if (!button) return;
@@ -2690,7 +2725,7 @@ function applyTripFilter() {
   for (const card of $$('.home .trip-card')) {
     const id = card.dataset.id, t = trips.get(id);
     if (!t) continue;
-    card.hidden = hiddenTripIds.has(id);
+    card.hidden = hiddenTripIds.has(id) || !matchesTrip(t, homeFilters);
     // 只比較相鄰可見卡片，跨年旅行按出發年歸類。
     const year = (t.start_date || '').slice(0, 4);
     const kind = tripKind(t);
@@ -2702,19 +2737,58 @@ function applyTripFilter() {
     if (!card.hidden) { previousYear = year; previousKind = kind; count++; }
   }
   const hidden = trips.size - count;
-  button.textContent = hidden ? homeText(`管理顯示（已隱藏 ${hidden} 趟）`, `Visibility (${hidden} hidden)`) : homeText('管理顯示', 'Visibility');
-  $('#tripsHidden').hidden = count > 0;
+  button.textContent = homeFilters.size ? homeText(`管理顯示（篩選中 · ${count} 趟）`, `Visibility (filtered · ${count})`) : hidden ? homeText(`管理顯示（已隱藏 ${hidden} 趟）`, `Visibility (${hidden} hidden)`) : homeText('管理顯示', 'Visibility');
+  const empty = $('#tripsHidden');
+  empty.hidden = count > 0;
+  empty.textContent = homeFilters.size ? homeText('沒有符合且未隱藏的旅行，請調整篩選條件。', 'No visible trips match. Adjust your filters.') : homeText('所有旅行都已隱藏。可在「管理顯示」中恢復。', 'All trips are hidden. Use Visibility to show them again.');
 }
 function manageTrips() {
-  const rows = S.trips.map(t => `<label class="visibility-row">
+  const draft = new Set(homeFilters);
+  const trips = S.trips.slice();
+  const labels = [homeText('小旅行','Short'), homeText('中旅行','Medium'), homeText('大旅行','Long'), homeText('台灣','Taiwan')];
+  const ranges = ['1–3', '4–10', '11+'];
+  const filters = filterKeys.map((key, i) => `<button type="button" data-filter="${key}" aria-pressed="${draft.has(key)}">${labels[i]}${i < 3 ? '<small>' + ranges[i] + homeText(' 天',' days') + '</small>' : ''}</button>`).join('');
+  const rows = trips.map(t => `<label class="visibility-row">
     <input type="checkbox" value="${esc(t.id)}" ${hiddenTripIds.has(t.id) ? 'checked' : ''}>
     <span><strong>${esc(homeCity(t.name))}</strong>${tripDates(t)}</span></label>`).join('');
-  const body = `<p class="visibility-note">${homeText("勾選要從首頁隱藏的旅行。取消勾選即可恢復，設定只套用在這台裝置。", "Check trips to hide them on this device. Uncheck to show them again.")}</p>${rows}`;
+  const body = `<div class="trip-filters">${filters}</div>
+    <div class="filter-tools"><span id="matchTotal" role="status"></span>
+      <button type="button" class="link-btn" id="hideMatches">${homeText('隱藏符合項目','Hide matches')}</button>
+      <button type="button" class="link-btn" id="clearFilters">${homeText('清除篩選','Clear filters')}</button>
+    </div>
+    <p class="visibility-note">${homeText("上方選擇要顯示的類別，可複選。勾選下方個別旅行可將它隱藏。", "Choose filters above to show matching trips. Check individual trips below to hide them.")}</p>${rows}`;
   const foot = `<button class="btn ghost" id="showAllTrips">${homeText("全部顯示", "Show all")}</button><span class="sp"></span><button class="btn primary" id="saveVisibility">${homeText("套用", "Apply")}</button>`;
   openSheet(homeText("管理顯示", "Trip visibility"), body, foot, sh => {
     const inputs = $$('.visibility-row input', sh);
-    $('#showAllTrips', sh).onclick = () => { inputs.forEach(el => { el.checked = false; }); };
+    const buttons = $$('[data-filter]', sh);
+    const refresh = () => {
+      let count = 0;
+      inputs.forEach((el,i) => {
+        const match = matchesTrip(trips[i], draft);
+        el.closest('.visibility-row').hidden = !match;
+        if (match) count++;
+      });
+      buttons.forEach(el => el.setAttribute('aria-pressed', String(draft.has(el.dataset.filter))));
+      $('#matchTotal', sh).textContent = homeText(`符合 ${count} 趟`, `${count} matched`);
+      $('#hideMatches', sh).hidden = !draft.size || !count;
+      $('#clearFilters', sh).hidden = !draft.size;
+    };
+    buttons.forEach(el => el.onclick = () => {
+      const key = el.dataset.filter;
+      if (!draft.delete(key)) draft.add(key);
+      refresh();
+    });
+    $('#clearFilters', sh).onclick = () => { draft.clear(); refresh(); };
+    $('#hideMatches', sh).onclick = () => {
+      inputs.forEach((el,i) => { if (matchesTrip(trips[i], draft)) el.checked = true; });
+      draft.clear(); refresh();
+    };
+    $('#showAllTrips', sh).onclick = () => { inputs.forEach(el => { el.checked = false; }); draft.clear(); refresh(); };
+    sh.refreshTripFilters = refresh;
+    refresh();
     $('#saveVisibility', sh).onclick = () => {
+      homeFilters = new Set(draft);
+      store.set('tripFilters', JSON.stringify([...homeFilters]));
       hiddenTripIds = new Set(inputs.filter(el => el.checked).map(el => el.value));
       store.set('hiddenTripIds', JSON.stringify([...hiddenTripIds]));
       closeSheet();
@@ -2742,7 +2816,7 @@ function homeHtml() {
   return `<div class="home" lang="${homeText('zh-Hant', 'en')}">
     <div class="home-head"><h1>Travel Journal</h1><span class="busy-dot"></span>${themeSeg()}${languageButton()}</div>
     <button class="sync-pill home-sync" data-act="connect" hidden></button>
-    ${S.trips.length ? `<button type="button" class="trip-filter" data-act="trip-visibility"></button><p id="tripsHidden" class="muted" hidden>${homeText("所有旅行都已隱藏。可在「管理顯示」中恢復。", "All trips are hidden. Use Visibility to show them again.")}</p>` : ''}
+    ${S.trips.length ? `<button type="button" class="trip-filter" data-act="trip-visibility"></button><p id="tripsHidden" class="muted" hidden></p>` : ''}
     ${list || `<div class="empty">${homeText("還沒有旅行。按下面的按鈕開始規劃第一趟。", "No trips yet. Plan your first one below.")}</div>`}
     <button class="btn primary" style="width:100%;height:50px;margin-top:6px" data-act="new-trip">${ic('plus')}${homeText("規劃新旅行", "Plan a trip")}</button>
     ${mapHtml()}
