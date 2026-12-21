@@ -171,6 +171,7 @@ main { padding: 0 0 calc(var(--nav-h) + 76px); max-width: 1080px; margin: 0 auto
 .home .trip-divider hr { margin: 0; border: 0; border-top: 1px dashed var(--faint); opacity: .8; }
 .home .trip-year { margin: 10px 0 0; text-align: center; font-size: 17px; font-weight: 600; line-height: 1.35; letter-spacing: .06em; font-variant-numeric: tabular-nums; color: var(--muted); }
 .home .trip-year:empty { display: none; }
+.home .trip-year small { display: inline-block; width: 0; text-align: left; white-space: nowrap; text-indent: 8px; font-size: 12px; font-weight: 400; letter-spacing: normal; }
 .trip-card.compact { margin-bottom: 10px; }
 .trip-card.compact .info { padding-block: 10px; gap: 3px; }
 .trip-card.compact .cover svg { width: 22px; height: 22px; }
@@ -619,7 +620,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-21 #58';
+const APP_VERSION = '2026-12-21 #59';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -2721,6 +2722,7 @@ function applyTripFilter() {
   const button = $('[data-act="trip-visibility"]');
   if (!button) return;
   const trips = new Map(S.trips.map(t => [t.id, t]));
+  const years = new Map();
   let previousYear = '', previousKind = '', count = 0;
   for (const card of $$('.home .trip-card')) {
     const id = card.dataset.id, t = trips.get(id);
@@ -2733,8 +2735,19 @@ function applyTripFilter() {
     const newStatus = previousKind && kind && previousKind !== kind;
     const rule = card.previousElementSibling;
     rule.hidden = card.hidden || !(newYear || newStatus);
-    $('.trip-year', rule).textContent = !card.hidden && newYear ? year : '';
-    if (!card.hidden) { previousYear = year; previousKind = kind; count++; }
+    const heading = $('.trip-year', rule);
+    heading.textContent = !card.hidden && newYear ? year : '';
+    if (card.hidden) continue;
+    if (year) {
+      if (!years.has(year)) years.set(year, { heading, total: 0 });
+      years.get(year).total++;
+    }
+    previousYear = year; previousKind = kind; count++;
+  }
+  for (const { heading, total } of years.values()) {
+    const label = document.createElement('small');
+    label.textContent = homeText(`${total} 趟`, total === 1 ? '1 trip' : `${total} trips`);
+    heading.append(label);
   }
   const hidden = trips.size - count;
   button.textContent = homeFilters.size ? homeText(`管理顯示（篩選中 · ${count} 趟）`, `Visibility (filtered · ${count})`) : hidden ? homeText(`管理顯示（已隱藏 ${hidden} 趟）`, `Visibility (${hidden} hidden)`) : homeText('管理顯示', 'Visibility');
