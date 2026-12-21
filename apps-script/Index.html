@@ -38,6 +38,10 @@
     --t-go: #7FA6EA; --t-stay: #B39CEB; --t-food: #F08A73; --t-wear: #EE8CC0; --t-edu: #5CCB9F; --t-fun: #E9B85A; --t-biz: #A5B1BE; --t-misc: #A3ABB5;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
     --routes: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MjAiIGhlaWdodD0iNTIwIiB2aWV3Qm94PSIwIDAgNTIwIDUyMCI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQzlENkUyIiBzdHJva2Utb3BhY2l0eT0iMC4wNiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNLTIwIDQwMCBDIDEyMCAyNTAsIDMwMCAyNjAsIDU0MCAxMjAiLz48cGF0aCBkPSJNNjAgLTIwIEMgMTQwIDE0MCwgMTIwIDMwMCwgMjYwIDU0MCIvPjxwYXRoIGQ9Ik0zMDAgLTIwIEMgMzgwIDkwLCA0NzAgMTQwLCA1NDAgMzAwIi8+PC9nPjxnIGZpbGw9IiNDOUQ2RTIiIGZpbGwtb3BhY2l0eT0iMC4wOTYiPjxjaXJjbGUgY3g9IjEyOCIgY3k9IjMxMCIgcj0iMy41Ii8+PGNpcmNsZSBjeD0iNDAyIiBjeT0iMTk2IiByPSIzLjUiLz48Y2lyY2xlIGN4PSIxNzAiIGN5PSIyNTAiIHI9IjMuNSIvPjxjaXJjbGUgY3g9IjQ1MiIgY3k9IjE3MCIgcj0iMy41Ii8+PC9nPjwvc3ZnPg==");
+    --short-bg: #15352E; --short-text: #94E3BF;
+    --medium-bg: #182F49; --medium-text: #A6D1FF;
+    --long-bg: #382C1D; --long-text: #FFD18C;
+    --trip-accent: #5FDDBD;
     color-scheme: dark;
   }
 }
@@ -47,6 +51,10 @@
     --t-go: #7FA6EA; --t-stay: #B39CEB; --t-food: #F08A73; --t-wear: #EE8CC0; --t-edu: #5CCB9F; --t-fun: #E9B85A; --t-biz: #A5B1BE; --t-misc: #A3ABB5;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
     --routes: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MjAiIGhlaWdodD0iNTIwIiB2aWV3Qm94PSIwIDAgNTIwIDUyMCI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQzlENkUyIiBzdHJva2Utb3BhY2l0eT0iMC4wNiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNLTIwIDQwMCBDIDEyMCAyNTAsIDMwMCAyNjAsIDU0MCAxMjAiLz48cGF0aCBkPSJNNjAgLTIwIEMgMTQwIDE0MCwgMTIwIDMwMCwgMjYwIDU0MCIvPjxwYXRoIGQ9Ik0zMDAgLTIwIEMgMzgwIDkwLCA0NzAgMTQwLCA1NDAgMzAwIi8+PC9nPjxnIGZpbGw9IiNDOUQ2RTIiIGZpbGwtb3BhY2l0eT0iMC4wOTYiPjxjaXJjbGUgY3g9IjEyOCIgY3k9IjMxMCIgcj0iMy41Ii8+PGNpcmNsZSBjeD0iNDAyIiBjeT0iMTk2IiByPSIzLjUiLz48Y2lyY2xlIGN4PSIxNzAiIGN5PSIyNTAiIHI9IjMuNSIvPjxjaXJjbGUgY3g9IjQ1MiIgY3k9IjE3MCIgcj0iMy41Ii8+PC9nPjwvc3ZnPg==");
+    --short-bg: #15352E; --short-text: #94E3BF;
+    --medium-bg: #182F49; --medium-text: #A6D1FF;
+    --long-bg: #382C1D; --long-text: #FFD18C;
+    --trip-accent: #5FDDBD;
     color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -116,6 +124,12 @@ main { padding: 0 0 calc(var(--nav-h) + 76px); max-width: 1080px; margin: 0 auto
 .cover img.on { opacity: 1; }
 .trip-card { --stub: clamp(76px, 23vw, 108px); grid-template-columns: var(--stub) minmax(0, 1fr); margin-bottom: 14px; }
 .trip-card::before, .trip-card::after { left: calc(var(--stub) - 8px); }
+.trip-card[data-length="short"] { --surface: var(--short-bg, #E3F6ED); --length-ink: var(--short-text, #176046); }
+.trip-card[data-length="medium"] { --surface: var(--medium-bg, #E6F1FF); --length-ink: var(--medium-text, #265C94); }
+.trip-card[data-length="long"] { --surface: var(--long-bg, #FFF0D8); --length-ink: var(--long-text, #8C4D0A); }
+
+.trip-card[data-length]:not([data-length=""]) { --accent: var(--trip-accent, #106A55); }
+.trip-card .length-label { font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--length-ink); }
 .trip-card .info { min-width: 0; padding: 15px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: center; }
 .trip-card .trip-heading, .trip-card .dates { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .trip-card h2 { margin: 0; min-width: 0; font: 600 15px/1.35 var(--sans); overflow-wrap: anywhere; }
@@ -586,7 +600,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-21 #47';
+const APP_VERSION = '2026-12-21 #48';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -2327,14 +2341,21 @@ async function loadCardRoutes() {
     if (routesAgain) { routesAgain = false; await loadCardRoutes(); }
   }
 }
-function tripDates(t) {
+function tripLength(t) {
+  const days = t.start_date && t.end_date ? diffDays(t.start_date, t.end_date) + 1 : 0;
+  if (!(days > 0)) return null;
+  if (days <= 3) return { days, key: 'short', label: '小旅行' };
+  if (days <= 10) return { days, key: 'medium', label: '中旅行' };
+  return { days, key: 'long', label: '大旅行' };
+}
+function tripDates(t, length = tripLength(t)) {
   const a = t.start_date, b = t.end_date;
   if (!a) return '';
   const cross = b && a.slice(0, 4) !== b.slice(0, 4);
   const end = !b || a === b ? '' : a.slice(0, 7) === b.slice(0, 7) ? '–' + Number(b.slice(8)) : ' – ' + md(b);
   const range = cross ? `<span>${esc(a.slice(0,4))} ${md(a)} –</span><span>${esc(b.slice(0,4))} ${md(b)}</span>` :
     `<span class="year">${esc(a.slice(0,4))}</span><span>${md(a)}${end}</span>`;
-  return `<div class="dates">${range}${b ? '<span class="duration">' + (diffDays(a,b) + 1) + ' 天</span>' : ''}</div>`;
+  return `<div class="dates">${range}${length ? '<span class="duration">' + length.days + ' 天</span>' : ''}</div>`;
 }
 // 裝置顯示偏好只記錄勾選的 ID，與旅行內容、地圖及封面分配分開。
 let hiddenTripIds = new Set();
@@ -2382,13 +2403,15 @@ function manageTrips() {
 function homeHtml() {
   const list = S.trips.map((t, i) => {
     const kind = tripKind(t);
+    const length = tripLength(t);
+    const sizeLabel = length ? `<span class="length-label">${length.label}</span>` : '';
     const divider = i ? '<hr class="trip-divider" hidden>' : '';
     const badge = kind === 'on' || kind === 'up' ? `<span class="state ${kind}">${esc(tripState(t))}</span>` : '';
-    return `${divider}<button class="trip-card ${kind}${kind === 'done' ? ' compact' : ''}" data-act="open-trip" data-id="${esc(t.id)}">
+    return `${divider}<button class="trip-card ${kind}${kind === 'done' ? ' compact' : ''}" data-length="${length ? length.key : ''}" data-act="open-trip" data-id="${esc(t.id)}">
       <div class="cover">${ic('plane')}<img alt=""></div>
       <div class="info">
-        <div class="trip-heading"><h2>${esc(t.name)}</h2>${badge}</div>
-        ${tripDates(t)}
+        <div class="trip-heading"><h2>${esc(t.name)}</h2>${sizeLabel}${badge}</div>
+        ${tripDates(t, length)}
         <div class="city-line" data-kind="${kind}">${routeMarkup(cardRoutes.get(t.id), kind)}</div>
       </div></button>`;
   }).join('');
