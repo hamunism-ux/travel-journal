@@ -602,7 +602,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-21 #52';
+const APP_VERSION = '2026-12-21 #53';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -2409,10 +2409,11 @@ function applyTripFilter() {
     const id = card.dataset.id, t = trips.get(id);
     if (!t) continue;
     card.hidden = hiddenTripIds.has(id);
-    const kind = tripKind(t);
+    // 只比較相鄰可見卡片，跨年旅行按出發年歸類。
+    const group = t.start_date ? t.start_date.slice(0, 4) + ':' + tripKind(t) : '';
     const rule = card.previousElementSibling;
-    if (rule && rule.classList.contains('trip-divider')) rule.hidden = card.hidden || !previous || !kind || previous === kind;
-    if (!card.hidden) { previous = kind; count++; }
+    if (rule && rule.classList.contains('trip-divider')) rule.hidden = card.hidden || !previous || !group || previous === group;
+    if (!card.hidden) { previous = group; count++; }
   }
   const hidden = trips.size - count;
   button.textContent = hidden ? `管理顯示（已隱藏 ${hidden} 趟）` : '管理顯示';
