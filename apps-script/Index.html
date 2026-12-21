@@ -602,7 +602,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-21 #51';
+const APP_VERSION = '2026-12-21 #52';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -1416,6 +1416,8 @@ function rateOf(cur) { const t = S.b.trip; if (!cur || cur === t.base_currency) 
  *  啟動
  * ========================================================= */
 let homeBootPending = false;
+// 使用者每次切換目的頁都使前次請求失效，即使又回到同一趟旅行。
+let navigationId = 0, bootId = 0;
 async function boot() {
   if (!HAS_GAS) {
     const fromLink = parseCode(location.hash);
@@ -1423,15 +1425,18 @@ async function boot() {
     if (!Net.cfg) { renderSetup(); return; }
     registerSW();
   }
+  const nav = ++navigationId, bootRun = ++bootId;
   homeBootPending = true;
   const last = store.get('lastTrip') || '';
   // 1) 先用上次存在這台裝置的資料立刻畫出來
   const [cTrips, cBundle] = await Promise.all([Cache.get('trips'), last ? Cache.get('bundle:' + last) : null]);
+  if (bootRun !== bootId) return;
   let shown = false;
-  if (cTrips) { S.trips = cTrips; if (cBundle) openBundle(cBundle, true, true); else render(); shown = true; }
+  if (nav === navigationId && cTrips && (!last || cBundle)) { S.trips = cTrips; if (cBundle) openBundle(cBundle, true, true); else render(); shown = true; }
   // 2) 背景跟試算表同步，拿到新資料再更新畫面
   try {
     const r = await call('apiBoot', last);
+    if (bootRun !== bootId) return;
     if (r.me) { S.me = r.me; store.set('me', r.me); }
     HOMES.splice(0, HOMES.length, ...(r.homes || []));
     if (r.pins) {
@@ -1439,6 +1444,7 @@ async function boot() {
       drawPins(r.pins);
       if (S.pinsMissing) refreshPins();
     }
+    if (nav !== navigationId) return;
     const sameCards = shown && !S.b && !r.bundle && JSON.stringify(S.trips) === JSON.stringify(r.trips);
     S.trips = r.trips || []; Cache.set('trips', S.trips);
     if (r.bundle) {
@@ -1448,12 +1454,16 @@ async function boot() {
     } else if (!sameCards && (!shown || !S.b)) render();
     prefetchSoon();
   } catch (e) {
+    if (nav !== navigationId) return;
     if (!shown) $('#app').innerHTML = `<div class="empty"><p>無法載入資料</p><p class="muted">${esc(errMsg(e))}</p><button class="btn" data-act="reload">重試</button>${HAS_GAS ? '' : ' <button class="btn" data-act="connect">連線設定</button>'}</div>`;
     else if (isNetErr(e)) toast('目前沒有網路，先用手機裡的資料；記的帳會在連上網路後自動送出');
     else toast('目前顯示的是上次的資料，同步失敗：' + esc(errMsg(e)), 'err');
+  } finally {
+    if (bootRun === bootId) {
+      homeBootPending = false;
+      scheduleSync(600);
+    }
   }
-  homeBootPending = false;
-  scheduleSync(600);
 }
 function openBundle(b, first, fromCache) {
   applyOutbox(b);
@@ -1465,21 +1475,39 @@ function openBundle(b, first, fromCache) {
   if (S.view === 'plan') requestAnimationFrame(scrollToToday);
 }
 async function openTrip(id) {
+  const nav = ++navigationId;
   const c = await Cache.get('bundle:' + id);
+  if (nav !== navigationId) return;
   if (c) openBundle(c, false, true); else $('#app').innerHTML = '<div class="loading">載入中…</div>';
   try {
     const b = await (routeReads.get(id) || call('apiGetTrip', id));
+    if (nav !== navigationId || b.trip.id !== id) return;
     if (c && S.b && S.b.trip.id === id) { S.b = b; reindex(); Cache.set('bundle:' + id, b); if (!$('#overlay') && !$('#viewer')) renderMain(true); }
     else openBundle(b);
     prefetchSoon();
-  } catch (e) { if (!c) { S.b = null; render(); } }
+  } catch (e) { if (!c && nav === navigationId) { S.b = null; render(); } }
+}
+async function refreshTrip() {
+  if (!S.b) return;
+  const id = S.b.trip.id, nav = ++navigationId;
+  try { await flushOutbox(); } catch (e) {}
+  if (nav !== navigationId) return;
+  const b = await call('apiGetTrip', id);
+  if (nav !== navigationId || !S.b || S.b.trip.id !== id || b.trip.id !== id) return;
+  S.b = b; reindex(); Cache.set('bundle:' + id, b);
+  renderMain(true); toast('已更新');
 }
 async function goHome() {
+  const nav = ++navigationId;
   if (S.b) rememberRoute(S.b);
   S.pinsFresh = false; S.pinsMissing = undefined;  // 回首頁：先畫手機上存的，背景再確認
   S.b = null; store.set('lastTrip', '');
   render();
-  try { S.trips = await call('apiListTrips'); Cache.set('trips', S.trips); if (!S.b) render(); } catch (e) {}
+  try {
+    const trips = await call('apiListTrips');
+    if (nav !== navigationId) return;
+    S.trips = trips; Cache.set('trips', trips); if (!S.b) render();
+  } catch (e) {}
 }
 
 /* =========================================================
@@ -2622,6 +2650,7 @@ function scrollToDay(date, smooth) {
   el.scrollIntoView({ behavior: smooth && !far ? 'smooth' : 'auto', block: 'start' });
 }
 function scrollToToday() {
+  if (!S.b || S.view !== 'plan') return;
   const t = S.b.trip, td = today();
   if (td >= t.start_date && td <= t.end_date) scrollToDay(td);
 }
@@ -3311,13 +3340,17 @@ function openSettings() {
     };
     $('#delTrip', sh).onclick = async () => {
       if (await askConfirm(`刪除「${esc(t.name)}」的所有行程、花費、票券紀錄？（雲端硬碟裡的檔案不會刪除）`, '刪除', t.name)) {
-        S.trips = await call('apiDeleteTrip', t.id); S.b = null; store.set('lastTrip', ''); render();
+        const nav = ++navigationId;
+        const remaining = await call('apiDeleteTrip', t.id);
+        if (nav !== navigationId) return;
+        S.trips = remaining; S.b = null; store.set('lastTrip', ''); render();
       }
     };
     $('#sSave', sh).onclick = async () => {
       const s = fv(form, 'start_date'), en = fv(form, 'end_date');
       if (!s || !en || en < s) { toast('請確認出發與回程日期', 'err'); return; }
       const fxObj = {}; fx.forEach(x => { const c = String(x.c || '').trim().toUpperCase(); if (c && Number(x.r) > 0) fxObj[c] = Number(x.r); });
+      const nav = ++navigationId;
       const r = await call('apiSave', 'Trips', { id: t.id, name: fv(form, 'name'), emoji: fv(form, 'emoji'), extra_emoji: extraValue(form), start_date: s, end_date: en,
         base_currency: fv(form, 'base_currency').toUpperCase(), alt_currency: fv(form, 'alt_currency').toUpperCase(), budget_total: fv(form, 'budget_total'), notes: briefNotes(form), fx: fxObj });
       for (const id of delB) await call('apiDelete', 'Budgets', id);
@@ -3326,9 +3359,14 @@ function openSettings() {
       const ls = legs.filter(x => String(x.name).trim() && x.start_date).map((x, n) => ({ id: x.id, trip_id: t.id, name: x.name.trim(), emoji: x.emoji, start_date: x.start_date, end_date: x.end_date, currency: String(x.currency || '').trim().toUpperCase(), sort: n + 1 }));
       if (bs.length) await call('apiSaveMany', 'Budgets', bs);
       if (ls.length) await call('apiSaveMany', 'Legs', ls);
+      if (nav !== navigationId || !sh.isConnected) return;
       closeSheet();
-      openBundle(await call('apiGetTrip', t.id));
-      S.trips = await api('apiListTrips').catch(() => S.trips);
+      const updated = await call('apiGetTrip', t.id);
+      if (nav !== navigationId || !S.b || S.b.trip.id !== t.id) return;
+      openBundle(updated);
+      const trips = await api('apiListTrips').catch(() => null);
+      if (nav !== navigationId) return;
+      if (trips) S.trips = trips;
       toast('設定已儲存');
     };
   });
@@ -3488,6 +3526,7 @@ function openNewTrip() {
         return;
       }
       closeSheet();
+      ++navigationId;
       S.view = 'plan';
       openBundle(b);
       if (summary) openNewCover(b, summary, warning);
@@ -3607,7 +3646,7 @@ function registerSW() {
     });
   }).catch(() => {});
   let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (window.__swUpdateRequested && !reloaded) { reloaded = true; location.reload(); } });
 }
 
 /* =========================================================
@@ -3617,14 +3656,14 @@ const ACT = {
   reload: () => location.reload(),
   connect: () => openConnect(),
   'sync-now': async () => { await flushOutbox(); toast(Outbox.list.length ? '還有 ' + Outbox.list.length + ' 筆沒送出：' + esc(Outbox.lastErr || '') : '已全部同步'); if ($('#syncState')) $('#syncState').innerHTML = syncStateHtml(); },
-  'sw-update': () => { if (window.__swWaiting) window.__swWaiting.postMessage('skipWaiting'); else location.reload(); },
+  'sw-update': () => { if (window.__swWaiting) { window.__swUpdateRequested = true; window.__swWaiting.postMessage('skipWaiting'); } else location.reload(); },
   home: goHome,
   'open-trip': el => openTrip(el.dataset.id),
   'trip-visibility': manageTrips,
   'dev-note': openDevNote,
   'new-trip': openNewTrip,
   tab: el => { S.view = el.dataset.v; store.set('view', S.view); renderMain(); window.scrollTo(0, 0); if (S.view === 'plan') requestAnimationFrame(scrollToToday); },
-  refresh: async () => { try { await flushOutbox(); } catch (e) {} const b = await call('apiGetTrip', S.b.trip.id); S.b = b; reindex(); Cache.set('bundle:' + b.trip.id, b); renderMain(true); toast('已更新'); },
+  refresh: refreshTrip,
   settings: openSettings,
   jump: el => scrollToDay(el.dataset.date, true),
   item: el => openItem(S.it[el.dataset.id]),
