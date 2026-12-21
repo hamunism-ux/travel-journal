@@ -112,6 +112,13 @@ main { padding: 0 0 calc(var(--nav-h) + 76px); max-width: 1080px; margin: 0 auto
 .home-head { display: flex; align-items: center; gap: 10px; margin: 8px 0 18px; }
 .home-head h1 { flex: 1; white-space: nowrap; font-size: clamp(21px, 6.4vw, 26px) !important; }
 .home-head .theme-seg { flex: none; }
+.home-lang { flex: none; min-width: 44px; min-height: 34px; padding: 4px 8px; font-size: 13px; font-weight: 600; color: var(--accent); border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+@media (max-width: 460px) {
+  .home-head { flex-wrap: wrap; gap: 6px; }
+  .home-head .theme-seg { order: 3; margin-left: auto; }
+  .home-head h1 { flex-basis: calc(100% - 76px); }
+  .home-head .theme-seg button { min-height: 32px; }
+}
 .theme-seg button { padding: 5px 8px; font-size: 12px; }
 .home-head h1 { margin: 0; font-size: 26px; letter-spacing: .02em; }
 .trip-card { position: relative; display: grid; width: 100%; text-align: left; padding: 0; border: 0;
@@ -602,7 +609,7 @@ a.btn.primary { color: var(--accent-ink); }
 /* =========================================================
  *  常數
  * ========================================================= */
-const APP_VERSION = '2026-12-21 #53';
+const APP_VERSION = '2026-12-21 #54';
 // 世界陸地輪廓（Natural Earth 1:110m，公有領域），Natural Earth 投影預先算好
 const WORLD = {
   vb: [0, -253, 1000, 439], W: 1000, S: 183,
@@ -887,7 +894,7 @@ const EMOJI_OPTS = [['✈️', '旅行'], ['🇹🇼', '台灣'], ['🇯🇵', '
   ['🎡', '遊樂園'], ['🏛️', '古蹟'], ['🍣', '美食'], ['⛷️', '滑雪'], ['🚗', '自駕'], ['🚢', '郵輪'], ['📍', '地點']];
 function curOptions(sel, extra) {
   const list = [...new Set([sel, ...(extra || []), ...Object.keys(CUR_NAMES)].filter(Boolean))];
-  return list.map(c => `<option value="${esc(c)}" ${c === sel ? 'selected' : ''}>${esc(c)}　${CUR_NAMES[c] || ''}</option>`).join('');
+  return list.map(c => `<option value="${esc(c)}" ${c === sel ? 'selected' : ''}>${esc(c)}　${homeText(CUR_NAMES[c] || '', '')}</option>`).join('');
 }
 /** 部分 iPhone（地區設為中國大陸）不顯示 🇹🇼 emoji，所以台灣國旗改用內建圖 */
 const TW_FLAG = '<svg class="flag" viewBox="0 0 30 20" role="img" aria-label="台灣"><rect width="30" height="20" fill="#FE0000"/><rect width="15" height="10" fill="#000095"/><polygon fill="#fff" points="7.500,1.250 8.031,3.020 9.375,1.752 8.950,3.550 10.748,3.125 9.480,4.469 11.250,5.000 9.480,5.531 10.748,6.875 8.950,6.450 9.375,8.248 8.031,6.980 7.500,8.750 6.969,6.980 5.625,8.248 6.050,6.450 4.252,6.875 5.520,5.531 3.750,5.000 5.520,4.469 4.252,3.125 6.050,3.550 5.625,1.752 6.969,3.020"/><circle cx="7.5" cy="5" r="2.125" fill="#000095"/><circle cx="7.5" cy="5" r="1.875" fill="#fff"/></svg>';
@@ -900,8 +907,8 @@ function tripFlags(t) { return [t.emoji].concat(extraEmojis(t)).filter(Boolean).
 function extraPicker(main, sel) {
   const on = new Set(sel || []);
   const picked = [...on].filter(e => e !== main);
-  return `<details class="adv f-extra" ${picked.length ? 'open' : ''}><summary>其他目的地${picked.length ? '：' + picked.map(emo).join(' ') : '（可複選，沒有就不用選）'}</summary><div class="extra-grid">${EMOJI_OPTS.filter(([e]) => e !== '✈️').map(([e, l]) =>
-    `<label class="xchip ${e === main ? 'is-main' : ''}"><input type="checkbox" name="extra" value="${e}" ${on.has(e) && e !== main ? 'checked' : ''} ${e === main ? 'disabled' : ''}><span>${emo(e)}<small>${esc(l)}</small></span></label>`).join('')}</div></details>`;
+  return `<details class="adv f-extra" ${picked.length ? 'open' : ''}><summary>${homeText("其他目的地","Other destinations")}${picked.length ? '：' + picked.map(emo).join(' ') : homeText('（可複選，沒有就不用選）',' (optional)')}</summary><div class="extra-grid">${EMOJI_OPTS.filter(([e]) => e !== '✈️').map(([e, l]) =>
+    `<label class="xchip ${e === main ? 'is-main' : ''}"><input type="checkbox" name="extra" value="${e}" ${on.has(e) && e !== main ? 'checked' : ''} ${e === main ? 'disabled' : ''}><span>${emo(e)}<small>${esc(homeText(l, destinationEN[e] || l))}</small></span></label>`).join('')}</div></details>`;
 }
 function extraValue(form) { return $$('[name=extra]:checked', form).map(x => x.value).join(','); }
 /** 主要目的地改了：其他目的地裡同一個要拿掉（主要那格變成不可選） */
@@ -913,7 +920,7 @@ const emoText = e => e === '🇹🇼' ? '' : (e || '');
 function emojiOptions(sel) {
   const list = EMOJI_OPTS.slice();
   if (sel && !list.some(o => o[0] === sel)) list.unshift([sel, '']);
-  return list.map(([e, l]) => `<option value="${e}" ${e === sel ? 'selected' : ''}>${emoText(e) ? emoText(e) + '　' : ''}${l || e}</option>`).join('');
+  return list.map(([e, l]) => `<option value="${e}" ${e === sel ? 'selected' : ''}>${emoText(e) ? emoText(e) + '　' : ''}${homeText(l || e, destinationEN[e] || l || e)}</option>`).join('');
 }
 const ic = (n, cls) => `<svg class="i ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 
@@ -921,18 +928,36 @@ const ic = (n, cls) => `<svg class="i ${cls || ''}" viewBox="0 0 24 24" aria-hid
  *  狀態
  * ========================================================= */
 const S = { dispCur: (function () { try { return localStorage.getItem('tp.dispCur'); } catch (e) { return null; } })(), trips: [], b: null, view: 'plan', thumbs: {}, imgs: {}, busy: 0, catFilter: null, moneyMode: 'cat', tq: '', visibleDate: null };
+const destinationEN = {"✈️":"Travel","🇹🇼":"Taiwan","🇯🇵":"Japan","🇰🇷":"South Korea","🇨🇳":"China","🇭🇰":"Hong Kong","🇲🇴":"Macau","🇹🇭":"Thailand","🇻🇳":"Vietnam","🇸🇬":"Singapore","🇲🇾":"Malaysia","🇮🇩":"Indonesia","🇵🇭":"Philippines","🇺🇸":"United States","🇨🇦":"Canada","🇲🇽":"Mexico","🇬🇧":"United Kingdom","🇫🇷":"France","🇮🇹":"Italy","🇪🇸":"Spain","🇩🇪":"Germany","🇨🇭":"Switzerland","🇮🇸":"Iceland","🇪🇺":"Europe","🇦🇺":"Australia","🇳🇿":"New Zealand","🇦🇪":"Dubai","🇹🇷":"Türkiye","🗽":"New York","🌉":"San Francisco","🎰":"Las Vegas","🌭":"Chicago","🗼":"Tokyo","🗻":"Mount Fuji","⛩️":"Shrines","🏯":"Old towns","🌲":"National parks","🏔️":"Snowy mountains","🏝️":"Islands","🏖️":"Beaches","🎡":"Theme parks","🏛️":"Historic sites","🍣":"Food","⛷️":"Skiing","🚗":"Road trip","🚢":"Cruise","📍":"Place"}; 
 const THEMES = [['auto', '自動'], ['light', '淺色'], ['dark', '深色']];
 function applyTheme(t) {
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
 }
+function preferredText(zh, en) { return homeEnglish ? en : zh; }
+function homeText(zh, en) { return S.b ? zh : preferredText(zh, en); }
+function languageButton() {
+  return `<button class="home-lang" type="button" data-act="home-lang" lang="${homeEnglish ? 'zh-Hant' : 'en'}" aria-label="${homeEnglish ? '切換為繁體中文' : 'Switch to English'}">${homeEnglish ? '中文' : 'EN'}</button>`;
+}
+function switchHomeLanguage() {
+  if (S.b) return;
+  homeEnglish = !homeEnglish;
+  store.set('homeLanguage', homeEnglish ? 'en' : 'zh-Hant');
+  const code = $('#cfgCode');
+  if (code) {
+    const previous = code.value;
+    renderSetup();
+    $('#cfgCode').value = previous;
+  } else render();
+}
 function themeSeg() {
   const cur = store.get('theme') || 'auto';
-  return `<div class="seg theme-seg" role="group" aria-label="顯示模式">${THEMES.map(([k, l]) => `<button type="button" data-act="theme" data-t="${k}" class="${k === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  return `<div class="seg theme-seg" role="group" aria-label="${homeText('顯示模式','Appearance')}">${THEMES.map(([k, l]) => `<button type="button" data-act="theme" data-t="${k}" class="${k === cur ? 'on' : ''}">${homeText(l, {auto:'Auto',light:'Light',dark:'Dark'}[k])}</button>`).join('')}</div>`;
 }
 const store = {
   get(k) { try { return localStorage.getItem('tp.' + k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem('tp.' + k, v); } catch (e) {} },
 };
+let homeEnglish = store.get('homeLanguage') === 'en';
 (function () { try { applyTheme(localStorage.getItem('tp.theme')); } catch (e) {} })();
 /* =========================================================
  *  裝置快取（IndexedDB）：票券圖片、縮圖、封面、上次的行程資料
@@ -1307,9 +1332,9 @@ function applyOutbox(b) {
 function paintSync() {
   const n = Outbox.list.length;
   let t = '', cls = '';
-  if (!HAS_GAS && !Net.cfg) { t = '尚未連線'; cls = 'warn'; }
-  else if (Outbox.syncing && n) { t = `同步中 ${n}`; cls = 'busy'; }
-  else if (n) { t = (Outbox.lastErr ? (navigator.onLine === false ? '離線・' : '') : '') + `${n} 筆待同步`; cls = 'warn'; }
+  if (!HAS_GAS && !Net.cfg) { t = homeText('尚未連線','Not connected'); cls = 'warn'; }
+  else if (Outbox.syncing && n) { t = homeText(`同步中 ${n}`, `Syncing ${n}`); cls = 'busy'; }
+  else if (n) { t = (Outbox.lastErr ? (navigator.onLine === false ? homeText('離線・','Offline · ') : '') : '') + homeText(`${n} 筆待同步`, `${n} pending`); cls = 'warn'; }
   document.querySelectorAll('.sync-pill').forEach(el => { el.textContent = t; el.className = 'sync-pill ' + cls; el.hidden = !t; });
   document.querySelectorAll('.sync-badge').forEach(el => { el.textContent = n > 99 ? '99+' : String(n); el.className = 'sync-badge' + (Outbox.syncing ? ' busy' : ''); el.hidden = !n; });
 }
@@ -1365,6 +1390,10 @@ function tripKind(t) { const td = today(); return !t.start_date ? '' : td < t.st
 function tripState(t) {
   const td = today();
   if (!t.start_date) return '';
+  if (!S.b && homeEnglish) {
+    if (td < t.start_date) { const days = diffDays(td, t.start_date); return days === 1 ? 'Tomorrow' : days + ' days to go'; }
+    return td <= t.end_date ? 'Day ' + (diffDays(t.start_date, td) + 1) : 'Completed';
+  }
   if (td < t.start_date) return `還有 ${diffDays(td, t.start_date)} 天出發`;
   if (td <= t.end_date) return `旅行中 第 ${diffDays(t.start_date, td) + 1} 天`;
   return '已結束';
@@ -2073,6 +2102,7 @@ function coverSummary(form, legs, bundle) {
 }
 
 function bindCoverAI(box, form, legs, id, initialSummary) {
+  const coverText = initialSummary ? preferredText : homeText;
   const get = name => $('[data-cv=' + name + ']', box);
   const panel = get('panel'), input = get('summary'), status = get('status');
   const preview = get('preview'), apply = get('apply'), generate = get('generate');
@@ -2108,10 +2138,10 @@ function bindCoverAI(box, form, legs, id, initialSummary) {
   generate.onclick = async () => {
     if (busy || !current()) return;
     clear();
-    if (!input.value.trim()) { status.textContent = '請填寫城市或景點。'; return; }
+    if (!input.value.trim()) { status.textContent = coverText("請填寫城市或景點。", "Enter a city or landmark."); return; }
     const ticket = ++sequence;
     lock(true);
-    status.textContent = '正在搜尋當地特色並生成圖片，可能需要幾分鐘。請留在此頁。';
+    status.textContent = coverText("正在搜尋當地特色並生成圖片，可能需要幾分鐘。請留在此頁。", "Researching and generating your cover. Please stay here for a few minutes.");
     try {
       const result = await call('apiTripCoverPreview', id, input.value.trim());
       if (!current() || ticket !== sequence) return;
@@ -2120,9 +2150,9 @@ function bindCoverAI(box, form, legs, id, initialSummary) {
       if (!current() || ticket !== sequence) return;
       data = result.data;
       preview.hidden = apply.hidden = false;
-      status.textContent = '預覽中，原封面尚未變更。使用後會立即儲存。';
+      status.textContent = coverText("預覽中，原封面尚未變更。使用後會立即儲存。", "Preview only. Applying the cover saves it immediately.");
     } catch (_) {
-      if (current() && ticket === sequence) status.textContent = '無法顯示預覽，原封面未變更。';
+      if (current() && ticket === sequence) status.textContent = coverText("無法顯示預覽，原封面未變更。", "Preview unavailable. Cover unchanged.");
     } finally { if (ticket === sequence) lock(false); }
   };
   apply.onclick = async () => {
@@ -2131,7 +2161,7 @@ function bindCoverAI(box, form, legs, id, initialSummary) {
     const saveSettings = $('#sSave');
     if (saveSettings) saveSettings.disabled = true;
     get('cancel').disabled = true;
-    status.textContent = '正在儲存封面…';
+    status.textContent = coverText("正在儲存封面…", "Saving cover…");
     try {
       const nt = await call('apiSetTripCover', id, { name: 'ai.jpg', mime: 'image/jpeg', data });
       S.trips = S.trips.map(x => x.id === id ? { ...x, cover: nt.cover } : x);
@@ -2145,9 +2175,9 @@ function bindCoverAI(box, form, legs, id, initialSummary) {
       if (current()) {
         dismiss();
         if (!initialSummary) showCoverPreview(box, fv(form, 'emoji'), S.b.trip);
-        toast('已使用 AI 封面');
+        toast(coverText("已使用 AI 封面", "AI cover saved"));
       }
-    } catch (_) { status.textContent = '無法確認是否儲存成功，請先檢查封面。'; }
+    } catch (_) { status.textContent = coverText("無法確認是否儲存成功，請先檢查封面。", "Save not confirmed. Check the cover."); }
     finally { if (saveSettings) saveSettings.disabled = false; get('cancel').disabled = false; lock(false); }
   };
   if (initialSummary) {
@@ -2155,45 +2185,45 @@ function bindCoverAI(box, form, legs, id, initialSummary) {
     panel.hidden = false;
     get('ai').parentElement.hidden = true;
     $('.cover-prev', box).hidden = true;
-    get('cancel').textContent = '保留預設封面';
+    get('cancel').textContent = coverText("保留預設封面", "Keep default cover");
     generate.click();
   }
   return dismiss;
 }
 
-function coverBoxHtml() {
-  return `<div class="field cover-box"><span class="lbl">封面照片</span><div class="cover-prev"><span>載入照片中…</span></div>
-    <div class="cover-btns"><button type="button" class="btn sm" data-cv="up">${ic('upload')}換成自己的照片</button><button type="button" class="btn sm ghost hidden" data-cv="reset">恢復預設照片</button><button type="button" class="btn sm" data-cv="ai">${ic('spark')}AI 生成封面</button></div>
+function coverBoxHtml(coverText = homeText) {
+  return `<div class="field cover-box"><span class="lbl">${coverText("封面照片", "Cover photo")}</span><div class="cover-prev"><span>${coverText("載入照片中…", "Loading cover…")}</span></div>
+    <div class="cover-btns"><button type="button" class="btn sm" data-cv="up">${ic('upload')}${coverText("換成自己的照片", "Upload a photo")}</button><button type="button" class="btn sm ghost hidden" data-cv="reset">${coverText("恢復預設照片", "Restore default")}</button><button type="button" class="btn sm" data-cv="ai">${ic('spark')}${coverText("AI 生成封面", "AI cover")}</button></div>
     <div data-cv="panel" class="cover-ai" hidden>
-      <label>旅行特色<textarea rows="3" maxlength="600" data-cv="summary" placeholder="城市、景點或想呈現的風景"></textarea></label>
-      <p class="hint">只會將上方摘要送交 OpenAI 搜尋與生圖，請先移除個資。每次生成都可能收費，放棄預覽也一樣。</p>
-      <img data-cv="preview" alt="AI 封面預覽" hidden>
+      <label>${coverText("旅行特色", "Trip highlights")}<textarea rows="3" maxlength="600" data-cv="summary" placeholder="${coverText("城市、景點或想呈現的風景", "Cities, sights or scenery")}"></textarea></label>
+      <p class="hint">${coverText("只會將上方摘要送交 OpenAI 搜尋與生圖，請先移除個資。每次生成都可能收費，放棄預覽也一樣。", "Only the summary above is sent to OpenAI. Remove personal details. Each generation may incur a charge even if you discard it.")}</p>
+      <img data-cv="preview" alt="${coverText("AI 封面預覽", "AI cover preview")}" hidden>
       <div role="status" class="hint" data-cv="status"></div>
       <div class="cover-btns">
-        <button type="button" class="btn sm primary" data-cv="apply" hidden>使用這張封面</button>
-        <button type="button" class="btn sm" data-cv="generate">搜尋並生成一張</button>
-        <button type="button" class="btn sm ghost" data-cv="cancel">放棄</button>
+        <button type="button" class="btn sm primary" data-cv="apply" hidden>${coverText("使用這張封面", "Use this cover")}</button>
+        <button type="button" class="btn sm" data-cv="generate">${coverText("搜尋並生成一張", "Search and generate")}</button>
+        <button type="button" class="btn sm ghost" data-cv="cancel">${coverText("放棄", "Discard")}</button>
       </div>
     </div></div>`;
 }
 /** 在表單中預覽封面；trip 為 null 時（新旅行）只預覽地點預設照片 */
 async function showCoverPreview(box, emoji, trip) {
   const prev = $('.cover-prev', box);
-  prev.innerHTML = '<span>載入照片中…</span>';
+  prev.innerHTML = `<span>${homeText("載入照片中…", "Loading cover…")}</span>`;
   try {
     let c;
     if (trip && trip.cover && trip.cover.custom) c = { url: await coverUrl(trip.cover.file_id), custom: true };
-    else if (trip && emoji === trip.emoji && S.autoCover[trip.id]) c = { url: await coverUrl(S.autoCover[trip.id]), credit: 'AI 生成' };
+    else if (trip && emoji === trip.emoji && S.autoCover[trip.id]) c = { url: await coverUrl(S.autoCover[trip.id]), credit: homeText("AI 生成", "AI-generated") };
     else {
       const r = await api('apiCover', emoji, true);
-      if (r.failed) { prev.innerHTML = `<span style="padding:12px;text-align:center">找不到預設封面，可以先上傳自己的。<br><small>${esc(r.reason || '')}</small></span>`; return; }
+      if (r.failed) { prev.innerHTML = `<span style="padding:12px;text-align:center">${homeText("找不到預設封面，可以先上傳自己的。", "Default cover unavailable.")}<br><small>${esc(r.reason || '')}</small></span>`; return; }
       c = r.none ? null : { url: await coverUrl(r.file_id), credit: r.credit, credit_url: r.credit_url };
     }
-    if (!c) { prev.innerHTML = '<span>這個選項沒有預設照片，可以上傳自己的</span>'; return; }
+    if (!c) { prev.innerHTML = `<span>${homeText("這個選項沒有預設照片，可以上傳自己的", "No default cover available.")}</span>`; return; }
     prev.innerHTML = `<img class="on" src="${c.url}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">` +
-      (c.custom ? '<span class="credit">你的照片</span>' : c.credit ? (c.credit_url ? `<a class="credit" href="${esc(c.credit_url)}" target="_blank" rel="noopener">${esc(c.credit)}</a>` : `<span class="credit">${esc(c.credit)}</span>`) : '');
+      (c.custom ? `<span class="credit">${homeText("你的照片", "Your photo")}</span>` : c.credit ? (c.credit_url ? `<a class="credit" href="${esc(c.credit_url)}" target="_blank" rel="noopener">${esc(c.credit)}</a>` : `<span class="credit">${esc(c.credit)}</span>`) : '');
     const rs = $('[data-cv=reset]', box); if (rs) rs.classList.toggle('hidden', !c.custom);
-  } catch (e) { prev.innerHTML = `<span>無法取得照片：${esc(errMsg(e))}</span>`; }
+  } catch (e) { prev.innerHTML = `<span>${homeText("無法取得照片：", "Photo unavailable: ")}${esc(errMsg(e))}</span>`; }
 }
 async function toJpeg(file, max) {
   const url = URL.createObjectURL(file);
@@ -2223,9 +2253,9 @@ function projectNE(lng, lat) {
 }
 function mapHtml() {
   return `<section class="footprints">
-    <div class="map-wrap"><svg viewBox="${WORLD.vb.join(' ')}" role="img" aria-label="去過的地方">
+    <div class="map-wrap"><svg viewBox="${WORLD.vb.join(' ')}" role="img" aria-label="${homeText("去過的地方", "Places visited")}">
       <path class="land" d="${WORLD.d}"/><g id="pins"></g></svg></div>
-    <div class="fp-list" id="fpList"><span class="muted" style="font-size:13px">正在標記去過的城市…</span></div>
+    <div class="fp-list" id="fpList"><span class="muted" style="font-size:13px">${homeText("正在標記去過的城市…", "Mapping cities…")}</span></div>
   </section>`;
 }
 /** 家（地圖上用不同的標記，旅行去到這些城市也不另外插旅行圖釘） */
@@ -2245,7 +2275,7 @@ async function refreshPins() {
   try {
     const pins = await api('apiMapPins');
     S.pins = pins; S.pinsMissing = 0; S.pinsFresh = true; Cache.set('pins', pins); drawPins(pins);
-  } catch (e) { if (!S.pins) { const l = $('#fpList'); if (l) l.innerHTML = `<span class="muted" style="font-size:13px">地圖暫時無法載入：${esc(errMsg(e))}</span>`; } }
+  } catch (e) { if (!S.pins) { const l = $('#fpList'); if (l) l.innerHTML = `<span class="muted" style="font-size:13px">${homeText("地圖暫時無法載入：", "Could not load the map: ")}${esc(errMsg(e))}</span>`; } }
   pinsBusy = false;
 }
 // 舊版圖釘可能來自旅行標題。只過濾顯示，不改原始地點或快取。
@@ -2269,7 +2299,7 @@ function drawPins(pins) {
   const homeSvg = HOMES.map((h, k) => {
     const [x, y] = projectNE(h.lng, h.lat);
     const dx = k === 0 ? 16 : -16, dy = k === 0 ? 8 : -10;
-    return `<g class="home-pin"><title>家：${esc(h.name)}</title>
+    return `<g class="home-pin"><title>${homeText("家：", "Home: ")}${esc(h.name)}</title>
       <line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + dx).toFixed(1)}" y2="${(y + dy).toFixed(1)}"/>
       <circle class="dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/>
       <g transform="translate(${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)}) scale(1.35)"><circle r="11"/>
@@ -2282,9 +2312,9 @@ function drawPins(pins) {
       <path d="M0 0C-3-6-9-11-9-17a9 9 0 1 1 18 0c0 6-6 11-9 17z" class="pin-head"/><circle cy="-17" r="3.4" fill="#fff"/></g>`;
   }).join('') + homeSvg;
   const fl = $('#fpList'); if (!fl) return;
-  fl.innerHTML = HOMES.map(h => `<span class="fp-chip home" title="家">${ic('home')}${esc(h.name)}</span>`).join('') +
+  fl.innerHTML = HOMES.map(h => `<span class="fp-chip home" title="${homeText('家', 'Home')}">${ic('home')}${esc(h.name)}</span>`).join('') +
     (pins.length ? pins.map(p => `<span class="fp-chip" title="${esc(p.trips.join('、'))}">${esc(p.name)}</span>`).join('')
-    : HOMES.length ? '' : '<span class="muted" style="font-size:13px">出發後，旅行裡的城市會自動標在地圖上。</span>');
+    : HOMES.length ? '' : `<span class="muted" style="font-size:13px">${homeText("出發後，旅行裡的城市會自動標在地圖上。", "Cities appear here once your trip starts.")}</span>`);
 }
 
 // 卡片只讀城市區段，不用旅行標題或圖釘推測。只在本次開啟期間保留城市摘要。
@@ -2315,10 +2345,10 @@ function cardCities(b) {
 function routeMarkup(cities, kind) {
   if (!cities || !cities.length) return '';
   const td = today();
-  const planned = kind === 'up' ? '預計 ' : '';
+  const planned = kind === 'up' ? homeText('預計 ', 'Planned · ') : '';
   const path = cities.map((c, i) => {
     const later = kind === 'on' && c.date > td;
-    return `<span class="${i ? 'city-next' : 'city-first'}">${later ? '預計 ' : ''}${esc(c.name)}</span>`;
+    return `<span class="${i ? 'city-next' : 'city-first'}">${later ? homeText('預計 ', 'Planned · ') : ''}${esc(c.name)}</span>`;
   }).join('');
   return ic('pin') + '<span class="city-path">' + planned + path + '</span>';
 }
@@ -2392,7 +2422,7 @@ function tripDates(t, length = tripLength(t)) {
   const end = !b || a === b ? '' : a.slice(0, 7) === b.slice(0, 7) ? '–' + Number(b.slice(8)) : ' – ' + md(b);
   const range = cross ? `<span>${esc(a.slice(0,4))} ${md(a)} –</span><span>${esc(b.slice(0,4))} ${md(b)}</span>` :
     `<span class="year">${esc(a.slice(0,4))}</span><span>${md(a)}${end}</span>`;
-  return `<div class="dates">${range}${length ? '<span class="duration">' + length.days + ' 天</span>' : ''}</div>`;
+  return `<div class="dates">${range}${length ? '<span class="duration">' + length.days + homeText(' 天', length.days === 1 ? ' day' : ' days') + '</span>' : ''}</div>`;
 }
 // 裝置顯示偏好只記錄勾選的 ID，與旅行內容、地圖及封面分配分開。
 let hiddenTripIds = new Set();
@@ -2416,16 +2446,16 @@ function applyTripFilter() {
     if (!card.hidden) { previous = group; count++; }
   }
   const hidden = trips.size - count;
-  button.textContent = hidden ? `管理顯示（已隱藏 ${hidden} 趟）` : '管理顯示';
+  button.textContent = hidden ? homeText(`管理顯示（已隱藏 ${hidden} 趟）`, `Visibility (${hidden} hidden)`) : homeText('管理顯示', 'Visibility');
   $('#tripsHidden').hidden = count > 0;
 }
 function manageTrips() {
   const rows = S.trips.map(t => `<label class="visibility-row">
     <input type="checkbox" value="${esc(t.id)}" ${hiddenTripIds.has(t.id) ? 'checked' : ''}>
     <span><strong>${esc(t.name)}</strong>${tripDates(t)}</span></label>`).join('');
-  const body = `<p class="visibility-note">勾選要從首頁隱藏的旅行。取消勾選即可恢復，設定只套用在這台裝置。</p>${rows}`;
-  const foot = '<button class="btn ghost" id="showAllTrips">全部顯示</button><span class="sp"></span><button class="btn primary" id="saveVisibility">套用</button>';
-  openSheet('管理顯示', body, foot, sh => {
+  const body = `<p class="visibility-note">${homeText("勾選要從首頁隱藏的旅行。取消勾選即可恢復，設定只套用在這台裝置。", "Check trips to hide them on this device. Uncheck to show them again.")}</p>${rows}`;
+  const foot = `<button class="btn ghost" id="showAllTrips">${homeText("全部顯示", "Show all")}</button><span class="sp"></span><button class="btn primary" id="saveVisibility">${homeText("套用", "Apply")}</button>`;
+  openSheet(homeText("管理顯示", "Trip visibility"), body, foot, sh => {
     const inputs = $$('.visibility-row input', sh);
     $('#showAllTrips', sh).onclick = () => { inputs.forEach(el => { el.checked = false; }); };
     $('#saveVisibility', sh).onclick = () => {
@@ -2447,20 +2477,20 @@ function homeHtml() {
     return `${divider}<button class="trip-card ${kind}${kind === 'done' ? ' compact' : ''}" data-length="${length ? length.key : ''}" data-act="open-trip" data-id="${esc(t.id)}">
       <div class="cover">${ic('plane')}<img alt=""></div>
       <div class="info">
-        <div class="trip-heading"><h2>${esc(t.name)}${isBriefTrip(t) ? '<span class="brief-mark">簡記</span>' : ''}</h2>${badge}</div>
+        <div class="trip-heading"><h2>${esc(t.name)}${isBriefTrip(t) ? `<span class="brief-mark">${homeText('簡記','Brief')}</span>` : ''}</h2>${badge}</div>
         ${tripDates(t, length)}
         <div class="city-line" data-kind="${kind}">${routeMarkup(cardRoutes.get(t.id), kind)}</div>
       </div></button>`;
   }).join('');
   setTimeout(() => { loadHomeCovers(); loadPins(); loadCardRoutes(); }, 0);
-  return `<div class="home">
-    <div class="home-head"><h1>Travel Journal</h1><span class="busy-dot"></span>${themeSeg()}</div>
+  return `<div class="home" lang="${homeText('zh-Hant', 'en')}">
+    <div class="home-head"><h1>Travel Journal</h1><span class="busy-dot"></span>${themeSeg()}${languageButton()}</div>
     <button class="sync-pill home-sync" data-act="connect" hidden></button>
-    ${S.trips.length ? '<button type="button" class="trip-filter" data-act="trip-visibility"></button><p id="tripsHidden" class="muted" hidden>所有旅行都已隱藏。可在「管理顯示」中恢復。</p>' : ''}
-    ${list || '<div class="empty">還沒有旅行。按下面的按鈕開始規劃第一趟。</div>'}
-    <button class="btn primary" style="width:100%;height:50px;margin-top:6px" data-act="new-trip">${ic('plus')}規劃新旅行</button>
+    ${S.trips.length ? `<button type="button" class="trip-filter" data-act="trip-visibility"></button><p id="tripsHidden" class="muted" hidden>${homeText("所有旅行都已隱藏。可在「管理顯示」中恢復。", "All trips are hidden. Use Visibility to show them again.")}</p>` : ''}
+    ${list || `<div class="empty">${homeText("還沒有旅行。按下面的按鈕開始規劃第一趟。", "No trips yet. Plan your first one below.")}</div>`}
+    <button class="btn primary" style="width:100%;height:50px;margin-top:6px" data-act="new-trip">${ic('plus')}${homeText("規劃新旅行", "Plan a trip")}</button>
     ${mapHtml()}
-    <p class="ver">版本 ${APP_VERSION}　·　<button class="link-btn" data-act="connect">${HAS_GAS ? '📱 手機版' : '連線與同步'}</button>${HAS_GAS ? '' : '　·　<a class="link-btn" href="./latest.html">檢查更新</a>'}　·　<button type="button" class="link-btn" data-act="dev-note">開發筆記</button></p>
+    <p class="ver">${homeText("版本 ", "Version ")}${APP_VERSION}　·　<button class="link-btn" data-act="connect">${HAS_GAS ? homeText("📱 手機版", "📱 Mobile app") : homeText("連線與同步", "Connection & sync")}</button>${HAS_GAS ? '' : `　·　<a class="link-btn" href="./latest.html">${homeText("檢查更新", "Check for updates")}</a>`}　·　<button type="button" class="link-btn" data-act="dev-note">${homeText("開發筆記", "Dev notes")}</button></p>
   </div>`;
 }
 
@@ -2813,9 +2843,10 @@ function linkify(s) {
 function openSheet(title, bodyHtml, footHtml, onMount) {
   if (closeSheet() === false) return;
   const ov = document.createElement('div');
+  ov.lang = homeText('zh-Hant','en');
   ov.className = 'overlay'; ov.id = 'overlay';
   ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-    <div class="sheet-h"><h3>${esc(title)}</h3><button class="icon-btn" data-close aria-label="關閉">${ic('x')}</button></div>
+    <div class="sheet-h"><h3>${esc(title)}</h3><button class="icon-btn" data-close aria-label="${homeText('關閉','Close')}">${ic('x')}</button></div>
     <div class="sheet-b">${bodyHtml}</div>
     ${footHtml ? `<div class="sheet-f">${footHtml}</div>` : ''}</div>`;
   ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) closeSheet(); });
@@ -3378,12 +3409,13 @@ function newCoverSummary(form) {
   const emoji = fv(form, 'emoji');
   const choice = EMOJI_OPTS.find(pair => pair[0] === emoji);
   const month = fv(form, 'start_date').slice(5, 7);
-  return [...new Set([fv(form, 'destination'), emoji !== '✈️' && choice && choice[1],
-    month && Number(month) + '月', fv(form, 'scene')].filter(Boolean))].join('、');
+  return [...new Set([fv(form, 'destination'), emoji !== '✈️' && choice && homeText(choice[1],destinationEN[emoji] || choice[1]),
+    month && homeText(Number(month) + '月', MON[Number(month) - 1]), fv(form, 'scene')].filter(Boolean))].join(homeText('、', ', '));
 }
 function openNewCover(b, summary, warning) {
-  const msg = warning || '旅行已建立。未套用前會保留預設封面。';
-  openSheet('AI 生成封面', `<p class="hint">${esc(msg)}</p>${coverBoxHtml()}`, '', sh => {
+  const msg = warning || preferredText("旅行已建立。未套用前會保留預設封面。", "Trip created. Your default cover stays until you apply the new one.");
+  openSheet(preferredText("AI 生成封面", "AI cover"), `<p class="hint">${esc(msg)}</p>${coverBoxHtml(preferredText)}`, '', sh => {
+    sh.lang = preferredText('zh-Hant','en');
     bindCoverAI($('.cover-box', sh), null, b.legs, b.trip.id, summary);
   });
 }
@@ -3400,29 +3432,29 @@ async function devNoteRecord(value) {
   return text.startsWith(prefix) ? text.slice(prefix.length) : text;
 }
 function openDevNote() {
-  const body = `<div class="form"><textarea id="devNote" rows="11" maxlength="48000" aria-label="開發筆記" placeholder="記下想新增的功能、遇到的問題或修改紀錄…" disabled></textarea></div>`;
-  const foot = '<span class="muted" role="status" id="devStatus" style="font-size:13px">讀取中…</span><span class="sp"></span><button class="btn primary" id="devSave" disabled>儲存</button>';
-  openSheet('開發筆記', body, foot, sh => {
+  const body = `<div class="form"><textarea id="devNote" rows="11" maxlength="48000" aria-label="${homeText("開發筆記", "Dev notes")}" placeholder="${homeText("記下想新增的功能、遇到的問題或修改紀錄…", "Record ideas, bugs or changes…")}" disabled></textarea></div>`;
+  const foot = `<span class="muted" role="status" id="devStatus" style="font-size:13px">${homeText("讀取中…", "Loading…")}</span><span class="sp"></span><button class="btn primary" id="devSave" disabled>${homeText("儲存", "Save")}</button>`;
+  openSheet(homeText("開發筆記", "Dev notes"), body, foot, sh => {
     const input = $('#devNote', sh), status = $('#devStatus', sh), save = $('#devSave', sh);
     let original, saving = false;
     const dirty = () => original !== undefined && input.value !== original;
-    sh.parentElement.allowNoteClose = () => !saving && (!dirty() || window.confirm('尚未儲存，要放棄這次修改嗎？'));
+    sh.parentElement.allowNoteClose = () => !saving && (!dirty() || window.confirm(homeText("尚未儲存，要放棄這次修改嗎？", "Discard unsaved changes?")));
     input.oninput = () => {
       save.disabled = !dirty();
-      status.textContent = dirty() ? '尚未儲存' : '已與雲端同步';
+      status.textContent = dirty() ? homeText("尚未儲存", "Unsaved changes") : homeText("已與雲端同步", "Synced");
     };
     async function loadNote() {
       save.disabled = true;
-      status.textContent = '讀取中…';
+      status.textContent = homeText("讀取中…", "Loading…");
       try {
         input.value = await devNoteRecord();
         original = input.value;
         input.disabled = false;
-        save.textContent = '儲存';
+        save.textContent = homeText("儲存", "Save");
         input.oninput();
       } catch (_) {
-        status.textContent = '讀取失敗，請確認連線';
-        save.textContent = '重試';
+        status.textContent = homeText("讀取失敗，請確認連線", "Could not load. Check your connection.");
+        save.textContent = homeText("重試", "Retry");
         save.disabled = false;
       }
     }
@@ -3431,19 +3463,19 @@ function openDevNote() {
       if (original === undefined) return loadNote();
       if (!dirty()) return;
       saving = input.readOnly = save.disabled = true;
-      status.textContent = '儲存中…';
+      status.textContent = homeText("儲存中…", "Saving…");
       try {
         const cloud = await devNoteRecord();
         if (cloud !== original && cloud !== input.value &&
-            !window.confirm('雲端筆記已在別處更新。確定用目前文字覆蓋嗎？')) {
-          status.textContent = '未覆蓋雲端筆記';
+            !window.confirm(homeText("雲端筆記已在別處更新。確定用目前文字覆蓋嗎？", "The note changed on another device. Overwrite it?"))) {
+          status.textContent = homeText("未覆蓋雲端筆記", "Cloud note unchanged");
           return;
         }
         if (cloud !== input.value && await devNoteRecord(input.value) !== input.value) throw new Error();
         original = input.value;
-        status.textContent = '已儲存至雲端';
+        status.textContent = homeText("已儲存至雲端", "Saved to cloud");
       } catch (_) {
-        status.textContent = '未能確認儲存，請重試';
+        status.textContent = homeText("未能確認儲存，請重試", "Save not confirmed. Try again.");
       } finally {
         saving = input.readOnly = false;
         save.disabled = !dirty();
@@ -3456,30 +3488,30 @@ function openDevNote() {
 function openNewTrip() {
   const last = S.trips[0];
   const body = `<form class="form" id="nForm" autocomplete="off">
-    <label class="field"><span>旅行名稱</span><input name="name" placeholder="例如：Japan 2027 春"></label>
-    <label class="field"><span>主要目的地</span><input name="destination" maxlength="100" placeholder="輸入城市，例如：京都"></label>
-    <p class="hint">手填地點會存成第一個城市區段，可在旅行設定調整日期或新增城市。</p>
-    <label class="field"><span>國家／主題與預設封面</span><select name="emoji">${emojiOptions('✈️')}</select></label>
+    <label class="field"><span>${homeText("旅行名稱", "Trip name")}</span><input name="name" placeholder="${homeText("例如：Japan 2027 春", "e.g. Japan, spring 2027")}"></label>
+    <label class="field"><span>${homeText("主要目的地", "Main destination")}</span><input name="destination" maxlength="100" placeholder="${homeText("輸入城市，例如：京都", "Enter a city, e.g. Kyoto")}"></label>
+    <p class="hint">${homeText("手填地點會存成第一個城市區段，可在旅行設定調整日期或新增城市。", "This will be your first stop. Adjust dates or add cities in trip settings.")}</p>
+    <label class="field"><span>${homeText("國家／主題與預設封面", "Country or theme for default cover")}</span><select name="emoji">${emojiOptions('✈️')}</select></label>
     <div class="field cover-box">
-      <div class="cover-prev"><span>載入照片中…</span></div>
-      <label class="new-cover-toggle"><input type="checkbox" name="ai_cover"> ${ic('spark')} AI 生成封面</label>
+      <div class="cover-prev"><span>${homeText("載入照片中…", "Loading cover…")}</span></div>
+      <label class="new-cover-toggle"><input type="checkbox" name="ai_cover"> ${ic('spark')} ${homeText("AI 生成封面", "Generate an AI cover")}</label>
       <div class="cover-ai" id="nAI" hidden>
-        <label>畫面偏好（選填）<textarea name="scene" rows="2" maxlength="350" placeholder="例如：傍晚的老街，遠方有雪山"></textarea></label>
-        <p class="hint">以下文字會送交 OpenAI 搜尋與生圖，請勿填寫個資。每次生成可能收費。旅行會先建立，預覽後再決定是否使用。</p>
+        <label>${homeText("畫面偏好（選填）", "Scene preferences (optional)")}<textarea name="scene" rows="2" maxlength="350" placeholder="${homeText("例如：傍晚的老街，遠方有雪山", "e.g. An old street at dusk with snowy peaks")}"></textarea></label>
+        <p class="hint">${homeText("以下文字會送交 OpenAI 搜尋與生圖，請勿填寫個資。每次生成可能收費。旅行會先建立，預覽後再決定是否使用。", "OpenAI will receive the text below for search and image generation. Leave out personal information. Each generation may incur a charge. Your trip is created before you preview the cover.")}</p>
         <div id="nSummary" style="overflow-wrap:anywhere"></div>
       </div>
     </div>
     ${extraPicker('✈️', [])}
     <datalist id="emoList3">${EMOJIS.map(e => `<option value="${e}">`).join('')}</datalist>
-    <div class="row2"><label class="field"><span>出發</span><input type="date" name="start_date"></label><label class="field"><span>回程</span><input type="date" name="end_date"></label></div>
-    <label class="field"><span>預算幣別</span><select name="base_currency">${curOptions((last && last.base_currency) || 'TWD')}</select></label>
+    <div class="row2"><label class="field"><span>${homeText("出發", "Departure")}</span><input type="date" name="start_date"></label><label class="field"><span>${homeText("回程", "Return")}</span><input type="date" name="end_date"></label></div>
+    <label class="field"><span>${homeText("預算幣別", "Budget currency")}</span><select name="base_currency">${curOptions((last && last.base_currency) || 'TWD')}</select></label>
     <datalist id="curList3">${CURRENCIES.map(c => `<option value="${c}">`).join('')}</datalist>
-    <p class="hint">花費照實際付的當地貨幣記，會自動換算成預算幣別。</p>
-    <label class="field"><span>總預算（選填）</span><input name="budget_total" inputmode="decimal"></label>
-    <label class="field"><span>預算類別（用逗號分隔，之後可在設定裡改）</span><input name="categories" value="食, 衣, 住, 行, 育樂, 其他"></label>
-    ${S.trips.length ? `<label class="field"><span>行前清單</span><select name="copy_checklist_from"><option value="">從空白開始</option>${S.trips.map(t => `<option value="${esc(t.id)}">沿用「${esc(t.name)}」的清單</option>`).join('')}</select></label>` : ''}
+    <p class="hint">${homeText("花費照實際付的當地貨幣記，會自動換算成預算幣別。", "Expenses in local currencies are converted to your budget currency.")}</p>
+    <label class="field"><span>${homeText("總預算（選填）", "Total budget (optional)")}</span><input name="budget_total" inputmode="decimal"></label>
+    <label class="field"><span>${homeText("預算類別（用逗號分隔，之後可在設定裡改）", "Budget categories (comma-separated)")}</span><input name="categories" value="${homeText('食, 衣, 住, 行, 育樂, 其他', 'Food, Clothing, Accommodation, Transport, Leisure, Other')}"></label>
+    ${S.trips.length ? `<label class="field"><span>${homeText("行前清單", "Checklist")}</span><select name="copy_checklist_from"><option value="">${homeText("從空白開始", "Start from scratch")}</option>${S.trips.map(t => `<option value="${esc(t.id)}">${homeText("沿用「", "Copy from “")}${esc(t.name)}${homeText("」的清單", "”")}</option>`).join('')}</select></label>` : ''}
   </form>`;
-  openSheet('規劃新旅行', body, `<span class="sp"></span><button class="btn primary" id="nGo">建立</button>`, sh => {
+  openSheet(homeText("規劃新旅行", "Plan a trip"), body, `<span class="sp"></span><button class="btn primary" id="nGo">${homeText("建立", "Create")}</button>`, sh => {
     const form = $('#nForm', sh);
     const cbox = $('.cover-box', sh);
     showCoverPreview(cbox, '✈️', null);
@@ -3489,7 +3521,7 @@ function openNewTrip() {
     function updateAI() {
       $('#nAI', form).hidden = !ai.checked;
       $('#nSummary', form).textContent = ai.checked ? newCoverSummary(form) : '';
-      go.textContent = ai.checked ? '建立並生成封面' : '建立';
+      go.textContent = ai.checked ? homeText("建立並生成封面", "Create & generate cover") : homeText("建立", "Create");
     }
     form.addEventListener('input', updateAI);
     form.addEventListener('change', updateAI);
@@ -3499,14 +3531,15 @@ function openNewTrip() {
       const d = { name: fv(form, 'name'), emoji: fv(form, 'emoji'), extra_emoji: extraValue(form), start_date: fv(form, 'start_date'), end_date: fv(form, 'end_date'),
         base_currency: fv(form, 'base_currency'), alt_currency: fv(form, 'alt_currency'), budget_total: fv(form, 'budget_total'),
         categories: fv(form, 'categories').split(/[,，、]/).map(s => s.trim()).filter(Boolean), copy_checklist_from: fv(form, 'copy_checklist_from') };
-      if (!d.name || !d.start_date || !d.end_date) { toast('請填寫名稱與日期', 'err'); return; }
-      if (d.end_date < d.start_date) { toast('回程不能早於出發日', 'err'); return; }
+      if (homeEnglish && fv(form, 'categories') === 'Food, Clothing, Accommodation, Transport, Leisure, Other') d.categories = ['食','衣','住','行','育樂','其他'];
+      if (!d.name || !d.start_date || !d.end_date) { toast(homeText("請填寫名稱與日期", "Enter a name and dates."), 'err'); return; }
+      if (d.end_date < d.start_date) { toast(homeText("回程不能早於出發日", "Return must be on or after departure."), 'err'); return; }
       const destination = fv(form, 'destination');
-      if (destination.startsWith('=')) { toast('地點不能以等號開頭', 'err'); return; }
-      if (ai.checked && !destination && d.emoji === '✈️') { toast('請輸入主要目的地或選擇國家／主題', 'err'); return; }
+      if (destination.startsWith('=')) { toast(homeText("地點不能以等號開頭", "A destination cannot start with =."), 'err'); return; }
+      if (ai.checked && !destination && d.emoji === '✈️') { toast(homeText("請輸入主要目的地或選擇國家／主題", "Enter a destination or select a country or theme."), 'err'); return; }
       const summary = ai.checked ? newCoverSummary(form) : '';
       go.disabled = true;
-      go.textContent = '建立中…';
+      go.textContent = homeText("建立中…", "Creating…");
       form.inert = true;
       let b;
       try { b = await call('apiCreateTrip', d); }
@@ -3517,13 +3550,13 @@ function openNewTrip() {
           const result = await call('apiSave', 'Legs', { trip_id: b.trip.id, name: destination, emoji: '📍',
             start_date: d.start_date, end_date: d.end_date, currency: '', sort: 1 });
           b.legs.push(result.record);
-        } catch (_) { warning = '旅行已建立，請到旅行設定確認主要目的地是否已儲存。'; }
+        } catch (_) { warning = homeText("旅行已建立，請到旅行設定確認主要目的地是否已儲存。", "Trip created. Check the destination in trip settings."); }
       }
       S.trips = [b.trip, ...S.trips.filter(t => t.id !== b.trip.id)].sort((x,y) => y.start_date.localeCompare(x.start_date));
       Cache.set('trips', S.trips);
       if (!sh.isConnected) {
         if (!S.b) render();
-        toast(warning || (summary ? '旅行已建立，未生成 AI 封面。' : '旅行已建立'));
+        toast(warning || (summary ? homeText("旅行已建立，未生成 AI 封面。", "Trip created without an AI cover.") : homeText("旅行已建立", "Trip created")));
         return;
       }
       closeSheet();
@@ -3531,7 +3564,7 @@ function openNewTrip() {
       S.view = 'plan';
       openBundle(b);
       if (summary) openNewCover(b, summary, warning);
-      else toast(warning || '旅行已建立', warning ? 'err' : 'info');
+      else toast(warning || preferredText("旅行已建立", "Trip created"), warning ? 'err' : 'info');
       const trips = await api('apiListTrips').catch(() => null);
       if (trips && S.b && S.b.trip.id === b.trip.id && !S.b.trip.cover_file_id) {
         S.trips = trips;
@@ -3578,16 +3611,16 @@ async function connectWith(cfg) {
 }
 function setupFormHtml() {
   return `<div class="form">
-    <label class="field"><span>連線碼</span><textarea id="cfgCode" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="貼上連線碼（或整段手機版連結）"></textarea></label>
+    <label class="field"><span>${homeText("連線碼", "Connection code")}</span><textarea id="cfgCode" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${homeText("貼上連線碼（或整段手機版連結）", "Paste your code or mobile app link")}"></textarea></label>
     <p class="cfg-err" id="cfgErr"></p>
-    <button class="btn primary" id="cfgGo" style="width:100%;height:46px">連線</button></div>`;
+    <button class="btn primary" id="cfgGo" style="width:100%;height:46px">${homeText("連線", "Connect")}</button></div>`;
 }
 function wireSetup(root, done) {
   const go = async () => {
     const cfg = parseCode($('#cfgCode', root).value);
     const err = $('#cfgErr', root);
-    if (!cfg) { err.textContent = '看不懂這段連線碼，請從試算表選單「📱 顯示手機版 QR code」完整複製'; return; }
-    $('#cfgGo', root).disabled = true; err.textContent = '連線中…';
+    if (!cfg) { err.textContent = homeText("看不懂這段連線碼，請從試算表選單「📱 顯示手機版 QR code」完整複製", "Invalid code. Copy the entire code from the spreadsheet QR code menu."); return; }
+    $('#cfgGo', root).disabled = true; err.textContent = homeText("連線中…", "Connecting…");
     try { await connectWith(cfg); done(); }
     catch (e) { $('#cfgGo', root).disabled = false; err.textContent = errMsg(e); }
   };
@@ -3595,43 +3628,43 @@ function wireSetup(root, done) {
 }
 function renderSetup() {
   window.__booted = true;
-  $('#app').innerHTML = `<div class="home setup">
-    <div class="home-head"><h1>Travel Journal</h1></div>
+  $('#app').innerHTML = `<div class="home setup" lang="${homeText('zh-Hant', 'en')}">
+    <div class="home-head"><h1>Travel Journal</h1>${languageButton()}</div>
     <div class="setup-card">
-      <h2>連線到你的試算表</h2>
-      <p class="muted">在電腦打開試算表，選單「🧳 Travel Journal → 📱 顯示手機版 QR code」，用手機掃描就會自動連線；或是把那裡的連線碼貼在下面。連線碼只存在這台裝置上。</p>
+      <h2>${homeText("連線到你的試算表", "Connect your spreadsheet")}</h2>
+      <p class="muted">${homeText("在電腦打開試算表，選單「🧳 Travel Journal → 📱 顯示手機版 QR code」，用手機掃描就會自動連線；或是把那裡的連線碼貼在下面。連線碼只存在這台裝置上。", "Open the spreadsheet on your computer. In Travel Journal, show the mobile QR code and scan it, or paste the code below. It stays on this device.")}</p>
       ${setupFormHtml()}
     </div></div>`;
-  wireSetup($('#app'), () => { toast('已連線'); boot(); });
+  wireSetup($('#app'), () => { toast(homeText("已連線", "Connected")); boot(); });
 }
 function syncStateHtml() {
   const n = Outbox.list.length;
-  return n ? `<b>${n} 筆待同步</b>${Outbox.lastErr ? `<br><span class="muted">${esc(Outbox.lastErr)}</span>` : ''}`
-           : `已全部同步${Outbox.lastOk ? `<span class="muted">（${esc(Outbox.lastOk.replace('T', ' ').slice(5, 16))}）</span>` : ''}`;
+  return n ? `<b>${n}${homeText(" 筆待同步", " pending")}</b>${Outbox.lastErr ? `<br><span class="muted">${esc(Outbox.lastErr)}</span>` : ''}`
+           : `${homeText("已全部同步", "All synced")}${Outbox.lastOk ? `<span class="muted">（${esc(Outbox.lastOk.replace('T', ' ').slice(5, 16))}）</span>` : ''}`;
 }
 async function openConnect() {
   if (HAS_GAS) {
     let info = {};
     try { info = await call('apiSyncInfo'); } catch (e) { return; }
     const body = info.missing
-      ? `<p>還沒設定手機版。到試算表選單「🧳 Travel Journal → 📱 設定手機版」，貼上存取權為「所有人」的部署網址。</p>`
-      : `<div class="form"><p>在這支手機上打開下面的連結，就會連到同一份試算表；再按 Safari 的「分享 → 加入主畫面」。</p>
-         <p><a class="btn primary" style="width:100%;height:46px" href="${esc(info.link)}" target="_blank" rel="noopener">打開手機版</a></p>
-         <label class="field"><span>連線碼（主畫面的 App 要求時貼上）</span><textarea id="mCode" rows="3" readonly>${esc(info.code)}</textarea></label>
-         <button type="button" class="btn" id="mCopy">複製連線碼</button>
-         <p class="muted" style="font-size:12.5px;margin-top:10px">連線碼等於鑰匙，不要傳給別人。</p></div>`;
-    openSheet('📱 手機版', body, '', sh => {
-      const b = $('#mCopy', sh); if (b) b.onclick = async () => { const t = $('#mCode', sh); try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand('copy'); } b.textContent = '已複製'; };
+      ? `<p>${homeText("還沒設定手機版。到試算表選單「🧳 Travel Journal → 📱 設定手機版」，貼上存取權為「所有人」的部署網址。", "Set up the mobile app from the Travel Journal menu in your spreadsheet.")}</p>`
+      : `<div class="form"><p>${homeText("在這支手機上打開下面的連結，就會連到同一份試算表；再按 Safari 的「分享 → 加入主畫面」。", "Open this link on your phone. In Safari, choose Share → Add to Home Screen.")}</p>
+         <p><a class="btn primary" style="width:100%;height:46px" href="${esc(info.link)}" target="_blank" rel="noopener">${homeText("打開手機版", "Open mobile app")}</a></p>
+         <label class="field"><span>${homeText("連線碼（主畫面的 App 要求時貼上）", "Connection code for the home screen app")}</span><textarea id="mCode" rows="3" readonly>${esc(info.code)}</textarea></label>
+         <button type="button" class="btn" id="mCopy">${homeText("複製連線碼", "Copy code")}</button>
+         <p class="muted" style="font-size:12.5px;margin-top:10px">${homeText("連線碼等於鑰匙，不要傳給別人。", "Keep this code private.")}</p></div>`;
+    openSheet(homeText("📱 手機版", "📱 Mobile app"), body, '', sh => {
+      const b = $('#mCopy', sh); if (b) b.onclick = async () => { const t = $('#mCode', sh); try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand('copy'); } b.textContent = homeText("已複製", "Copied"); };
     });
     return;
   }
   const host = Net.cfg ? Net.cfg.url.replace('https://script.google.com/macros/s/', '').slice(0, 10) + '…' : '';
-  openSheet('連線與同步', `<div class="form">
-      <div class="field"><span class="lbl">狀態</span><div id="syncState">${syncStateHtml()}</div></div>
-      <button type="button" class="btn" data-act="sync-now" style="width:100%;margin-bottom:16px">立即同步</button>
-      <div class="field"><span class="lbl">目前連線</span><div class="muted">${Net.cfg ? '試算表 ' + esc(host) : '尚未連線'}</div></div>
-      <details class="adv"><summary>重新貼上連線碼</summary>${setupFormHtml()}</details></div>`, '', sh => {
-    wireSetup(sh, () => { closeSheet(); toast('已連線'); boot(); });
+  openSheet(homeText("連線與同步", "Connection & sync"), `<div class="form">
+      <div class="field"><span class="lbl">${homeText("狀態", "Status")}</span><div id="syncState">${syncStateHtml()}</div></div>
+      <button type="button" class="btn" data-act="sync-now" style="width:100%;margin-bottom:16px">${homeText("立即同步", "Sync now")}</button>
+      <div class="field"><span class="lbl">${homeText("目前連線", "Current connection")}</span><div class="muted">${Net.cfg ? homeText("試算表 ", "Spreadsheet ") + esc(host) : homeText("尚未連線", "Not connected")}</div></div>
+      <details class="adv"><summary>${homeText("重新貼上連線碼", "Replace connection code")}</summary>${setupFormHtml()}</details></div>`, '', sh => {
+    wireSetup(sh, () => { closeSheet(); toast(homeText("已連線", "Connected")); boot(); });
     sh.addEventListener('click', e => { const el = e.target.closest('[data-act=sync-now]'); if (el) { e.preventDefault(); e.stopPropagation(); ACT['sync-now'](); } });
   });
 }
@@ -3639,7 +3672,7 @@ async function openConnect() {
 function registerSW() {
   if (HAS_GAS || !('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost')) return;
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
-    const ask = w => { window.__swWaiting = w; toast('Travel Journal 有新版本 <button class="btn sm" data-act="sw-update">更新</button>', '', true); };
+    const ask = w => { window.__swWaiting = w; toast(homeText('Travel Journal 有新版本 ', 'New version available ') + '<button class="btn sm" data-act="sw-update">' + homeText('更新','Update') + '</button>', '', true); };
     if (reg.waiting && navigator.serviceWorker.controller) ask(reg.waiting);
     reg.addEventListener('updatefound', () => {
       const w = reg.installing; if (!w) return;
@@ -3656,7 +3689,7 @@ function registerSW() {
 const ACT = {
   reload: () => location.reload(),
   connect: () => openConnect(),
-  'sync-now': async () => { await flushOutbox(); toast(Outbox.list.length ? '還有 ' + Outbox.list.length + ' 筆沒送出：' + esc(Outbox.lastErr || '') : '已全部同步'); if ($('#syncState')) $('#syncState').innerHTML = syncStateHtml(); },
+  'sync-now': async () => { await flushOutbox(); toast(Outbox.list.length ? homeText('還有 ' + Outbox.list.length + ' 筆沒送出：', Outbox.list.length + ' pending: ') + esc(Outbox.lastErr || '') : homeText('已全部同步','All synced')); if ($('#syncState')) $('#syncState').innerHTML = syncStateHtml(); },
   'sw-update': () => { if (window.__swWaiting) { window.__swUpdateRequested = true; window.__swWaiting.postMessage('skipWaiting'); } else location.reload(); },
   home: goHome,
   'open-trip': el => openTrip(el.dataset.id),
@@ -3676,6 +3709,7 @@ const ACT = {
   'dl-all': el => downloadAllTickets(el),
   poster: () => openPoster(),
   photo: el => openPhoto(el.dataset.id),
+  'home-lang': switchHomeLanguage,
   theme: el => {
     const t = el.dataset.t; store.set('theme', t); applyTheme(t);
     $$('[data-act=theme]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
